@@ -220,6 +220,13 @@ index in memory would be complexity without a measurable gain.
   database and several service instances, the "team already playing"
   rule and concurrent updates need database constraints or optimistic
   locking.
+- `Match` has no version field. Optimistic locking across several
+  service instances needs one: either a field added to `Match`, or a
+  version column kept by the repository implementation itself.
+- Storage failures are not modelled. `MatchRepository` declares no
+  checked exceptions, so a database or Redis implementation has to wrap
+  its own errors (lost connection, timeout) in an unchecked exception.
+  `ScoreBoard` does not catch or retry them; they reach the caller.
 - The in-memory repository grows with history, by design.
 - No timestamps: the order of start is known, the time is not.
 
