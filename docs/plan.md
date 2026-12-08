@@ -8,7 +8,13 @@
 
 **Tech Stack:** Java 21, Maven (with Maven Wrapper), JUnit Jupiter, AssertJ.
 
+**Requirements:** `docs/task.md` (the task statement)
+
 **Spec:** `docs/design.md`
+
+**Order of authority:** `docs/task.md` > `docs/design.md` > this plan.
+Nothing may contradict the task statement. If a lower document disagrees
+with a higher one, stop and raise it with the owner before going on.
 
 ## Global Constraints
 
