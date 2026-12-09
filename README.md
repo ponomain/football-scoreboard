@@ -75,7 +75,7 @@ index the team key.
 ```
 
 JDK 25 is required (`maven.compiler.release` is 25). The only dependencies
-are JUnit 5 and AssertJ, in test scope. If the `java` on the `PATH` is not
+are JUnit Jupiter 6 and AssertJ, in test scope. If the `java` on the `PATH` is not
 JDK 25, point `JAVA_HOME` at a JDK 25 for the current shell only:
 
 ```bash
@@ -106,7 +106,7 @@ one is covered by a test.
 | A team whose earlier match is finished | May start a new match |
 | Negative score | `IllegalArgumentException` |
 | Score lower than the current one | Accepted (for example a VAR correction). Scores are absolute, not increments |
-| The same score sent twice | Accepted, with the same result, so a retry is safe |
+| The same score sent twice | Accepted, with the same result when sent twice in a row (not a guard against another client changing the match in between) |
 | Unknown match id | `MatchNotFoundException` |
 | Update or finish of a finished match | `MatchNotLiveException` |
 | Finishing a match | The match is not deleted. It keeps its score and gets the status `FINISHED`, so finished matches stay stored |
