@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A thread-safe Java 21 library that keeps a live football scoreboard with match history, built test-first.
+**Goal:** A thread-safe Java 25 library that keeps a live football scoreboard with match history, built test-first.
 
 **Architecture:** `ScoreBoard` owns the rules (validation, statuses, ordering) and a read-write lock. Storage sits behind `MatchRepository`, with an in-memory default. `Match` is an immutable record; every change saves a new value.
 
-**Tech Stack:** Java 21, Maven (with Maven Wrapper), JUnit Jupiter, AssertJ.
+**Tech Stack:** Java 25, Maven (with Maven Wrapper), JUnit Jupiter, AssertJ.
 
 **Requirements:** `docs/task.md` (the task statement)
 
@@ -18,7 +18,7 @@ with a higher one, stop and raise it with the owner before going on.
 
 ## Global Constraints
 
-- Java release 21. Maven project, packaged as a plain jar.
+- Java release 25. Maven project, packaged as a plain jar.
 - No runtime dependencies. Test scope only: JUnit Jupiter (via `junit-bom`) and AssertJ, latest stable versions at build time.
 - Coordinates: groupId `io.github.ponomain`, artifactId `football-scoreboard`, version `1.0.0-SNAPSHOT`. All code in package `io.github.ponomain.scoreboard`.
 - All code comments, Javadoc, README, AI.md and commit messages in English.
@@ -78,8 +78,8 @@ Owner: `java-build-engineer`.
 **Interfaces:**
 - Produces: `./mvnw verify` as the build and test command for all later tasks.
 
-- [ ] **Step 1: Check the JDK.** Run `java -version`. Expected: version 21 or later. If not, stop and report to the owner.
-- [ ] **Step 2: Write `pom.xml`** with the coordinates from Global Constraints, `maven.compiler.release` 21, UTF-8 encoding, `junit-bom` import, `junit-jupiter` and `assertj-core` in test scope, and pinned versions of `maven-compiler-plugin` and `maven-surefire-plugin` (3.x). Compiler flags `-Xlint:all` and `-Werror`.
+- [ ] **Step 1: Check the JDK.** Run `java -version`. Expected: version 25 or later. If not, stop and report to the owner.
+- [ ] **Step 2: Write `pom.xml`** with the coordinates from Global Constraints, `maven.compiler.release` 25, UTF-8 encoding, `junit-bom` import, `junit-jupiter` and `assertj-core` in test scope, and pinned versions of `maven-compiler-plugin` and `maven-surefire-plugin` (3.x). Compiler flags `-Xlint:all` and `-Werror`.
 - [ ] **Step 3: Add the Maven Wrapper** (`mvn wrapper:wrapper`, latest stable Maven 3.9.x). Check that `mvnw` has git mode `100755` once staged.
 - [ ] **Step 4: Verify.** Run `./mvnw -q verify`. Expected: exit code 0 (no sources yet).
 - [ ] **Step 5: Commit** (after owner approval): `Add Maven build with JUnit and AssertJ`.

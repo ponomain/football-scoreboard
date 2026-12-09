@@ -47,7 +47,7 @@ status, and finished matches stay queryable.
 
 ## 3. Constraints
 
-- Java 21 (LTS), Maven, packaged as a plain library jar.
+- Java 25 (LTS), Maven, packaged as a plain library jar.
 - Test dependencies only: JUnit 5 and AssertJ. No runtime dependencies.
 - Every requirement and every corner case below is covered by a test.
 - The extra operation (section 5.6) lands in its own distinct commit.
