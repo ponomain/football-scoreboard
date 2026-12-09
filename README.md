@@ -29,6 +29,8 @@ for (Match match : board.getSummary()) {                // live matches only
 }                                                       // Mexico 0 - Canada 5
 
 board.finishMatch(mexico.id());                         // leaves the summary
+
+List<Match> history = board.findMatchesByTeam("mexico"); // [Mexico 0 - Canada 5], FINISHED
 ```
 
 | Method | Returns | Fails with |
@@ -37,6 +39,7 @@ board.finishMatch(mexico.id());                         // leaves the summary
 | `updateScore(UUID id, int home, int away)` | the updated `Match` | `NullPointerException` for a `null` id; `IllegalArgumentException` for a negative score; `MatchNotFoundException`; `MatchNotLiveException` if the match is finished |
 | `finishMatch(UUID id)` | the finished `Match` | `NullPointerException` for a `null` id; `MatchNotFoundException`; `MatchNotLiveException` if it is already finished |
 | `getSummary()` | an unmodifiable `List<Match>` of live matches, ordered | nothing; an empty list when no match is live |
+| `findMatchesByTeam(String team)` | an unmodifiable `List<Match>` with every match of the team, live and finished, newest first | `NullPointerException` for a `null` name; `IllegalArgumentException` for a blank name; an empty list for an unknown team |
 
 `Match` is an immutable record: `id` (`UUID`), `homeTeam`, `awayTeam`,
 `homeScore`, `awayScore`, `status` (`LIVE` or `FINISHED`) and `startSequence`.
@@ -45,6 +48,21 @@ needed. `MatchNotFoundException`, `MatchNotLiveException` and
 `TeamAlreadyPlayingException` are unchecked and extend
 `ScoreBoardException`, so a service can map them all to client errors in
 one place.
+
+## Extra operation: team match history
+
+`findMatchesByTeam(team)` returns every match a team played or is playing,
+home or away, `LIVE` and `FINISHED`, newest first. The name is matched like
+every other team name (trimmed, case-insensitive), so `" MEXICO "` finds
+`"Mexico"`. A team with no matches gives an empty list, not an error. The
+list is an unmodifiable snapshot.
+
+It was chosen because the other operations take a match id, while a client
+usually knows only a team name. One query answers both "is this team playing
+now, and in which match?" and "what has this team played?", and it uses the
+decision to keep finished matches. The in-memory repository scans all matches
+for it (O(n)), which is fine for the size of a tournament; a database would
+index the team key.
 
 ## Build and test
 
@@ -93,6 +111,7 @@ one is covered by a test.
 | Update or finish of a finished match | `MatchNotLiveException` |
 | Finishing a match | The match is not deleted. It keeps its score and gets the status `FINISHED`, so finished matches stay stored |
 | No live matches | `getSummary()` returns an empty list |
+| History of a team with no matches | `findMatchesByTeam` returns an empty list |
 
 Invalid calls are never ignored silently: they fail with an exception.
 
@@ -132,9 +151,10 @@ Decisions that follow from the chosen shape:
   instances write to one shared database.
 - **Rules live in `ScoreBoard`, not in the repository.** Validation, "team
   already playing", status changes and ordering behave the same for every
-  storage. `MatchRepository` has four methods: `nextStartSequence()`,
-  `save(Match)`, `findById(UUID)` and `findLive()`. `InMemoryMatchRepository`,
-  the default, is a `ConcurrentHashMap` and an `AtomicLong`.
+  storage. `MatchRepository` has five methods: `nextStartSequence()`,
+  `save(Match)`, `findById(UUID)`, `findLive()` and `findByTeam(String teamKey)`.
+  `InMemoryMatchRepository`, the default, is a `ConcurrentHashMap` and an
+  `AtomicLong`.
 - **Team-name matching is part of the storage contract.** `TeamNames.key(String)`
   is public, so a repository can store and index the same key the scoreboard
   compares by.

@@ -39,4 +39,12 @@ public final class InMemoryMatchRepository implements MatchRepository {
     public List<Match> findLive() {
         return matches.values().stream().filter(Match::isLive).toList();
     }
+
+    @Override
+    public List<Match> findByTeam(String teamKey) {
+        Objects.requireNonNull(teamKey, "teamKey must not be null");
+        return matches.values().stream()
+                .filter(match -> match.involves(teamKey))
+                .toList();
+    }
 }

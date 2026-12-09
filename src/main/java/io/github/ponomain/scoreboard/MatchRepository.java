@@ -22,4 +22,10 @@ public interface MatchRepository {
 
     /** Returns an unmodifiable copy of the {@link MatchStatus#LIVE} matches, in any order. */
     List<Match> findLive();
+
+    /**
+     * Returns an unmodifiable copy of the matches in which the team with this {@link TeamNames#key
+     * key} plays, home or away, live and finished, in any order.
+     */
+    List<Match> findByTeam(String teamKey);
 }

@@ -8,8 +8,8 @@ import java.util.UUID;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 /**
- * Live football scoreboard: starts matches, updates their scores, finishes them and lists the
- * matches in progress. Safe for use by many threads.
+ * Live football scoreboard: starts matches, updates their scores, finishes them, lists the matches
+ * in progress and a team's match history. Safe for use by many threads.
  *
  * <p>Use one instance per repository. With a transactional repository, let each repository call
  * commit on its own and do not wrap calls to this class in an outer transaction (design section
@@ -20,6 +20,8 @@ public final class ScoreBoard {
     private static final Comparator<Match> SUMMARY_ORDER =
             Comparator.comparingLong(Match::totalScore).reversed()
                     .thenComparing(Comparator.comparingLong(Match::startSequence).reversed());
+    private static final Comparator<Match> HISTORY_ORDER =
+            Comparator.comparingLong(Match::startSequence).reversed();
 
     private final MatchRepository repository;
     private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
@@ -140,6 +142,26 @@ public final class ScoreBoard {
             List<Match> live = new ArrayList<>(repository.findLive());
             live.sort(SUMMARY_ORDER);
             return List.copyOf(live);
+        } finally {
+            lock.readLock().unlock();
+        }
+    }
+
+    /**
+     * Returns the team's matches, live and finished, newest first; empty for an unknown team. The
+     * name is trimmed and compared ignoring case. The list is an unmodifiable snapshot.
+     *
+     * @throws NullPointerException     if {@code team} is {@code null}
+     * @throws IllegalArgumentException if {@code team} is blank
+     */
+    public List<Match> findMatchesByTeam(String team) {
+        String key = TeamNames.key(team);
+
+        lock.readLock().lock();
+        try {
+            List<Match> history = new ArrayList<>(repository.findByTeam(key));
+            history.sort(HISTORY_ORDER);
+            return List.copyOf(history);
         } finally {
             lock.readLock().unlock();
         }
