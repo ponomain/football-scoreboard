@@ -8,18 +8,12 @@ import java.util.UUID;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 /**
- * Live football scoreboard: starts matches and lists the matches in progress.
+ * Live football scoreboard: starts matches, updates their scores and lists the matches in
+ * progress. Safe for use by many threads.
  *
- * <p>The rules (validation, "team already playing", ordering) live here, not in the
- * {@link MatchRepository}, so every storage behaves the same.
- *
- * <p>Thread-safety: an instance is safe for use by many threads. Writes take a write lock and
- * reads a read lock of one {@link ReentrantReadWriteLock}, so a check and the save that depends on
- * it cannot interleave with another write. The lock belongs to this instance: use one
- * {@code ScoreBoard} per repository instance, as two boards over the same repository are not
- * protected against each other. With a transactional repository, let every repository call commit
- * on its own and do not wrap calls to this class in an outer transaction (design section 5.9):
- * the lock is released before an outer transaction would commit.
+ * <p>Use one instance per repository, because the lock belongs to the instance. With a
+ * transactional repository, let each repository call commit on its own and do not wrap calls to
+ * this class in an outer transaction (design section 5.9).
  */
 public final class ScoreBoard {
 
@@ -30,36 +24,24 @@ public final class ScoreBoard {
     private final MatchRepository repository;
     private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
 
-    /**
-     * Creates a scoreboard backed by a new {@link InMemoryMatchRepository}.
-     */
+    /** Creates a scoreboard backed by an {@link InMemoryMatchRepository}. */
     public ScoreBoard() {
         this(new InMemoryMatchRepository());
     }
 
-    /**
-     * Creates a scoreboard backed by the given repository. The repository must not be shared with
-     * another {@code ScoreBoard}.
-     *
-     * @throws NullPointerException if {@code repository} is {@code null}
-     */
+    /** Creates a scoreboard backed by the given repository, which no other board may use. */
     public ScoreBoard(MatchRepository repository) {
         this.repository = Objects.requireNonNull(repository, "repository must not be null");
     }
 
     /**
-     * Starts a new match at 0-0 with status {@link MatchStatus#LIVE}. Team names are stored
-     * trimmed and compared case-insensitively (see {@link TeamNames#key(String)}). A start rejected
-     * by validation or because a team is already playing saves nothing and does not use up a start
-     * sequence number. If both teams are already playing, the exception names the home team.
+     * Starts a new live match at 0-0. Team names are trimmed and compared ignoring case.
      *
-     * @param homeTeam home team name
-     * @param awayTeam away team name
-     * @return the saved match, with a new id and the next start sequence
-     * @throws NullPointerException        if a team name is {@code null}
-     * @throws IllegalArgumentException    if a team name is blank, or both names denote the same
-     *                                     team
-     * @throws TeamAlreadyPlayingException if either team is already in a live match
+     * @return the new match
+     * @throws NullPointerException        if a name is {@code null}
+     * @throws IllegalArgumentException    if a name is blank or both names are the same team
+     * @throws TeamAlreadyPlayingException if a team is in a live match (the home team is
+     *                                     reported first)
      */
     public Match startMatch(String homeTeam, String awayTeam) {
         String home = TeamNames.displayName(homeTeam);
@@ -85,7 +67,6 @@ public final class ScoreBoard {
         }
     }
 
-    /** Fails with the live match of the team, if any. Called for the home team first. */
     private static void requireNotPlaying(String team, String teamKey, List<Match> liveMatches) {
         for (Match live : liveMatches) {
             if (live.involves(teamKey)) {
@@ -95,10 +76,38 @@ public final class ScoreBoard {
     }
 
     /**
-     * Returns the live matches ordered by total score, highest first; matches with the same total
-     * are ordered by start, most recently started first. Finished matches are not included.
+     * Sets the score of a live match. The scores are absolute, so a lower score is accepted.
      *
-     * @return an unmodifiable snapshot; empty if no match is live
+     * @return the updated match
+     * @throws NullPointerException     if {@code id} is {@code null}
+     * @throws IllegalArgumentException if a score is negative
+     * @throws MatchNotFoundException   if no match has this id
+     * @throws MatchNotLiveException    if the match is finished
+     */
+    public Match updateScore(UUID id, int homeScore, int awayScore) {
+        Objects.requireNonNull(id, "id must not be null");
+        if (homeScore < 0 || awayScore < 0) {
+            throw new IllegalArgumentException(
+                    "scores must not be negative: " + homeScore + " - " + awayScore);
+        }
+
+        lock.writeLock().lock();
+        try {
+            Match match = repository.findById(id).orElseThrow(() -> new MatchNotFoundException(id));
+            if (!match.isLive()) {
+                throw new MatchNotLiveException(match);
+            }
+            Match updated = match.withScore(homeScore, awayScore);
+            repository.save(updated);
+            return updated;
+        } finally {
+            lock.writeLock().unlock();
+        }
+    }
+
+    /**
+     * Returns the live matches, highest total score first and, for equal totals, the most recently
+     * started first. The list is an unmodifiable snapshot.
      */
     public List<Match> getSummary() {
         lock.readLock().lock();

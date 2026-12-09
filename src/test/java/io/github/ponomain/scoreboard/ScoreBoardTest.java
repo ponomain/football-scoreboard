@@ -14,6 +14,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class ScoreBoardTest {
@@ -311,6 +312,146 @@ class ScoreBoardTest {
             board.startMatch("Spain", "Brazil");
 
             assertThat(summary).containsExactly(first);
+        }
+    }
+
+    @Nested
+    class UpdateScore {
+
+        // Returns live matches oldest first, so the tie-break check below cannot pass by chance.
+        private final InsertionOrderRepository repository = new InsertionOrderRepository();
+        private final ScoreBoard board = new ScoreBoard(repository);
+
+        @Test
+        void setsAbsoluteScoresVisibleInSummary() {
+            Match match = board.startMatch("Mexico", "Canada");
+
+            board.updateScore(match.id(), 0, 2);
+            Match updated = board.updateScore(match.id(), 1, 3);
+
+            assertThat(updated.homeScore()).isEqualTo(1);
+            assertThat(updated.awayScore()).isEqualTo(3);
+            assertThat(board.getSummary()).containsExactly(updated);
+        }
+
+        @Test
+        void acceptsLowerScore() {
+            Match match = board.startMatch("Mexico", "Canada");
+            board.updateScore(match.id(), 0, 1);
+
+            Match corrected = board.updateScore(match.id(), 0, 0);
+
+            assertThat(corrected.homeScore()).isZero();
+            assertThat(corrected.awayScore()).isZero();
+            assertThat(board.getSummary()).containsExactly(corrected);
+        }
+
+        @Test
+        void sameUpdateTwiceGivesSameResult() {
+            Match match = board.startMatch("Mexico", "Canada");
+
+            Match first = board.updateScore(match.id(), 2, 1);
+            Match second = board.updateScore(match.id(), 2, 1);
+
+            assertThat(second).isEqualTo(first);
+            assertThat(board.getSummary()).containsExactly(first);
+        }
+
+        @Test
+        void keepsIdTeamsStatusAndStartSequence() {
+            Match match = board.startMatch("Mexico", "Canada");
+
+            Match updated = board.updateScore(match.id(), 3, 4);
+
+            assertThat(updated).isEqualTo(new Match(match.id(), "Mexico", "Canada", 3, 4,
+                    MatchStatus.LIVE, match.startSequence()));
+            assertThat(repository.findById(match.id())).contains(updated);
+        }
+
+        @Test
+        void updatedMatchKeepsItsTieBreakPosition() {
+            Match oldest = board.startMatch("Mexico", "Canada");
+            Match newest = board.startMatch("Spain", "Brazil");
+            Match untouched = board.startMatch("Germany", "France");
+
+            // Update the newer match first, so update order differs from start order.
+            Match newestUpdated = board.updateScore(newest.id(), 1, 1);
+            Match oldestUpdated = board.updateScore(oldest.id(), 2, 0);
+
+            assertThat(board.getSummary()).containsExactly(newestUpdated, oldestUpdated, untouched);
+        }
+
+        @Test
+        void updatingOneMatchDoesNotChangeAnother() {
+            Match mexico = board.startMatch("Mexico", "Canada");
+            Match spain = board.startMatch("Spain", "Brazil");
+            Match spainUpdated = board.updateScore(spain.id(), 1, 0);
+
+            board.updateScore(mexico.id(), 0, 5);
+
+            assertThat(repository.findById(spain.id())).contains(spainUpdated);
+        }
+
+        @Test
+        void listsMatchAtIntMaxScoresBeforeTenTen() {
+            Match huge = board.startMatch("Mexico", "Canada");
+            Match tenTen = board.startMatch("Spain", "Brazil");
+
+            Match hugeUpdated = board.updateScore(huge.id(), Integer.MAX_VALUE, Integer.MAX_VALUE);
+            Match tenTenUpdated = board.updateScore(tenTen.id(), 10, 10);
+
+            assertThat(hugeUpdated.totalScore()).isEqualTo(2L * Integer.MAX_VALUE);
+            assertThat(board.getSummary()).containsExactly(hugeUpdated, tenTenUpdated);
+        }
+
+        @ParameterizedTest
+        @CsvSource({"-1, 0", "0, -1", "-1, -1", "-2147483648, 3"})
+        void rejectsNegativeScoreAndKeepsStoredMatch(int homeScore, int awayScore) {
+            Match match = board.startMatch("Mexico", "Canada");
+            Match stored = board.updateScore(match.id(), 1, 2);
+
+            assertThatIllegalArgumentException()
+                    .isThrownBy(() -> board.updateScore(match.id(), homeScore, awayScore))
+                    .withMessageContaining("negative");
+
+            assertThat(repository.findById(match.id())).contains(stored);
+            assertThat(board.getSummary()).containsExactly(stored);
+        }
+
+        @Test
+        void validatesScoresBeforeLookingUpTheMatch() {
+            assertThatIllegalArgumentException()
+                    .isThrownBy(() -> board.updateScore(UUID.randomUUID(), -1, 0));
+        }
+
+        @Test
+        void rejectsNullId() {
+            assertThatNullPointerException()
+                    .isThrownBy(() -> board.updateScore(null, 1, 0))
+                    .withMessageContaining("id");
+        }
+
+        @Test
+        void rejectsUnknownId() {
+            board.startMatch("Mexico", "Canada");
+            UUID unknown = UUID.randomUUID();
+
+            assertThatThrownBy(() -> board.updateScore(unknown, 1, 0))
+                    .isInstanceOf(MatchNotFoundException.class)
+                    .hasMessageContaining(unknown.toString());
+        }
+
+        @Test
+        void rejectsFinishedMatchAndKeepsIt() {
+            Match finished = new Match(UUID.randomUUID(), "Spain", "Brazil", 1, 0,
+                    MatchStatus.FINISHED, repository.nextStartSequence());
+            repository.save(finished);
+
+            assertThatThrownBy(() -> board.updateScore(finished.id(), 2, 0))
+                    .isInstanceOf(MatchNotLiveException.class)
+                    .hasMessageContaining(finished.id().toString());
+
+            assertThat(repository.findById(finished.id())).contains(finished);
         }
     }
 }
