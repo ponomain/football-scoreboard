@@ -40,52 +40,33 @@ public record Match(
         }
     }
 
-    /**
-     * Returns the sum of both scores as a {@code long}, so two {@code int} scores cannot overflow.
-     */
+    /** Returns the sum of both scores as a {@code long}, so it cannot overflow. */
     public long totalScore() {
         return (long) homeScore + awayScore;
     }
 
-    /**
-     * Returns {@code true} if the match is {@link MatchStatus#LIVE}.
-     */
     public boolean isLive() {
         return status == MatchStatus.LIVE;
     }
 
-    /**
-     * Returns a copy with the given scores; id, teams, status and sequence are kept.
-     *
-     * @throws IllegalArgumentException if a score is negative
-     */
+    /** Returns a copy with the given scores; everything else is kept. */
     public Match withScore(int homeScore, int awayScore) {
         return new Match(id, homeTeam, awayTeam, homeScore, awayScore, status, startSequence);
     }
 
-    /**
-     * Returns a copy with status {@link MatchStatus#FINISHED}; everything else is kept.
-     */
+    /** Returns a copy with status {@link MatchStatus#FINISHED}. */
     public Match finish() {
         return new Match(id, homeTeam, awayTeam, homeScore, awayScore, MatchStatus.FINISHED,
                 startSequence);
     }
 
-    /**
-     * Returns {@code true} if either team has the given comparison key (see
-     * {@link TeamNames#key(String)}).
-     *
-     * @param teamKey an already normalised team key
-     * @throws NullPointerException if {@code teamKey} is {@code null}
-     */
+    /** Returns whether either team has the given {@link TeamNames#key(String)}. */
     public boolean involves(String teamKey) {
         Objects.requireNonNull(teamKey, "teamKey must not be null");
         return TeamNames.key(homeTeam).equals(teamKey) || TeamNames.key(awayTeam).equals(teamKey);
     }
 
-    /**
-     * Returns the match as {@code "Mexico 0 - Canada 5"}.
-     */
+    /** Returns the match as {@code "Mexico 0 - Canada 5"}. */
     @Override
     public String toString() {
         return homeTeam + " " + homeScore + " - " + awayTeam + " " + awayScore;
