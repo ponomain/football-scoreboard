@@ -231,7 +231,7 @@ Owner: `git-repo-maintainer`. Done after Task 7 and before Task 8, so that Task 
 **Files:**
 - Create: `README.md`
 
-- [ ] **Step 1: Write** the README sections: overview, usage example (design 5.1), build and test (`./mvnw verify`), assumptions (design 5.3), reasoning and approaches (design 4), trade-offs and known limits (design 5.8 and 7), and "Using a database" (design 5.9): the `matches` table, a Spring Data JPA / Hibernate adapter sketch with its own entity, the rule that every repository call is its own transaction with no outer transaction around `ScoreBoard` calls, the multi-instance limits, and separate JPA or Spring Boot modules as a possible next step. Mark the adapter sketch as illustrative, not shipped and not compiled in this repository. Link `docs/design.md`.
+- [ ] **Step 1: Write** the README sections: overview, usage example (design 5.1), build and test (`./mvnw verify`), assumptions (design 5.3), reasoning and approaches (design 4), trade-offs and known limits (design 5.8 and 7), and "Using a database" (design 5.9): the `matches` table, a Spring Data JPA / Hibernate adapter sketch with its own entity (one sentence: the library has no DTO layer, `Match` is the immutable domain model and public result type, and the adapter maps it to and from its entity), the rule that every repository call is its own transaction with no outer transaction around `ScoreBoard` calls, the multi-instance limits, and separate JPA or Spring Boot modules as a possible next step. Mark the adapter sketch as illustrative, not shipped and not compiled in this repository. Link `docs/design.md`.
 - [ ] **Step 2: Verify** every code sample and claim against the code.
 - [ ] **Step 3: Commit** (after owner approval): `Add README`.
 

@@ -220,7 +220,10 @@ What an implementation needs:
 - `Match` is an immutable record without persistence annotations and
   the library has no persistence dependency. A JPA service maps `Match`
   to its own entity and keeps storage-only data there, for example a
-  `@Version` column.
+  `@Version` column. The library has no DTO layer: `Match` is both the
+  domain model and the public result type, and converting it to and from
+  a storage entity is the adapter's job (a mapper in the library would tie
+  it to one schema and one persistence technology).
 - `ScoreBoard` as a singleton bean in the service.
 
 Rule for implementers: every repository call is its own committed
