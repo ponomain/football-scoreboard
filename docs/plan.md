@@ -89,21 +89,19 @@ Owner: `java-build-engineer`.
 Owner: `java-engineer`. TDD.
 
 **Files:**
-- Create: `src/main/java/io/github/ponomain/scoreboard/{MatchId,MatchStatus,Match,TeamNames}.java`
+- Create: `src/main/java/io/github/ponomain/scoreboard/{MatchStatus,Match,TeamNames}.java`
 - Create: `src/main/java/io/github/ponomain/scoreboard/{ScoreBoardException,MatchNotFoundException,MatchNotLiveException,TeamAlreadyPlayingException}.java`
-- Test: `src/test/java/io/github/ponomain/scoreboard/{MatchIdTest,MatchTest,TeamNamesTest}.java`
+- Test: `src/test/java/io/github/ponomain/scoreboard/{MatchTest,TeamNamesTest}.java`
 
 **Interfaces:**
 - Produces:
-  - `record MatchId(UUID value)`; `static MatchId random()`.
   - `enum MatchStatus { LIVE, FINISHED }`.
-  - `record Match(MatchId id, String homeTeam, String awayTeam, int homeScore, int awayScore, MatchStatus status, long startSequence)`, with `long totalScore()`, `boolean isLive()`, `Match withScore(int homeScore, int awayScore)`, `Match finish()`, `boolean involves(String teamKey)`, and `toString()` returning `"Mexico 0 - Canada 5"`.
+  - `record Match(UUID id, String homeTeam, String awayTeam, int homeScore, int awayScore, MatchStatus status, long startSequence)`, with `long totalScore()`, `boolean isLive()`, `Match withScore(int homeScore, int awayScore)`, `Match finish()`, `boolean involves(String teamKey)`, and `toString()` returning `"Mexico 0 - Canada 5"`.
   - `final class TeamNames`: `static String displayName(String name)` (trimmed) and `static String key(String name)` (trimmed, `toLowerCase(Locale.ROOT)`). Both throw `NullPointerException` for `null` and `IllegalArgumentException` for a blank name.
-  - `class ScoreBoardException extends RuntimeException`, and its subclasses `MatchNotFoundException(MatchId id)`, `MatchNotLiveException(Match match)` and `TeamAlreadyPlayingException(String team, Match liveMatch)`. Messages name the match or team.
+  - `class ScoreBoardException extends RuntimeException`, and its subclasses `MatchNotFoundException(UUID id)`, `MatchNotLiveException(Match match)` and `TeamAlreadyPlayingException(String team, Match liveMatch)`. Messages name the match or team.
 
 - [ ] **Step 1: Write failing tests**
   - `TeamNamesTest`: `key(" Spain ")` is `"spain"`; `displayName(" Spain ")` is `"Spain"`; `key("")` and `key("   ")` throw `IllegalArgumentException`; `key(null)` throws `NullPointerException`; with `Locale.setDefault(Locale.forLanguageTag("tr-TR"))` (restored in `@AfterEach`), `key("ITALY")` equals `key("italy")`.
-  - `MatchIdTest`: two `random()` ids differ; `new MatchId(null)` throws `NullPointerException`.
   - `MatchTest`: `totalScore()` of 0-5 is 5; `totalScore()` of `Integer.MAX_VALUE`-`Integer.MAX_VALUE` is `4294967294L`; a negative score in the constructor throws `IllegalArgumentException`; a `null` id, team or status throws `NullPointerException`; `withScore(1, 2)` returns a new match with the same id, teams, status and sequence; `finish()` gives status `FINISHED`; `involves("canada")` is true for Mexico - Canada and `involves("brazil")` is false; `toString()` is `"Mexico 0 - Canada 5"`.
 - [ ] **Step 2: Run** `./mvnw -q test`. Expected: compilation failure (types missing).
 - [ ] **Step 3: Implement the types** above. `Match` validates in its compact constructor.
@@ -119,8 +117,8 @@ Owner: `java-engineer`. TDD.
 - Test: `src/test/java/io/github/ponomain/scoreboard/InMemoryMatchRepositoryTest.java`
 
 **Interfaces:**
-- Consumes: `Match`, `MatchId` (Task 2).
-- Produces: `interface MatchRepository { long nextStartSequence(); void save(Match match); Optional<Match> findById(MatchId id); List<Match> findLive(); }`. Javadoc states that a repository is used by one `ScoreBoard`. `final class InMemoryMatchRepository implements MatchRepository` uses a `ConcurrentHashMap<MatchId, Match>` and an `AtomicLong`.
+- Consumes: `Match` (Task 2).
+- Produces: `interface MatchRepository { long nextStartSequence(); void save(Match match); Optional<Match> findById(UUID id); List<Match> findLive(); }`. Javadoc states that a repository is used by one `ScoreBoard`. `final class InMemoryMatchRepository implements MatchRepository` uses a `ConcurrentHashMap<UUID, Match>` and an `AtomicLong`.
 
 - [ ] **Step 1: Write failing tests:** `nextStartSequence()` returns 1, 2, 3 on successive calls; `save` then `findById` returns the match; saving a match with the same id replaces it; `findById` of an unknown id is empty; `findLive()` returns only `LIVE` matches; `save(null)` throws `NullPointerException`.
 - [ ] **Step 2: Run** `./mvnw -q test -Dtest=InMemoryMatchRepositoryTest`. Expected: compilation failure.
@@ -163,7 +161,7 @@ Owner: `java-engineer`. TDD.
 - Test: `ScoreBoardTest.java` (`@Nested class UpdateScore`); create `src/test/java/io/github/ponomain/scoreboard/ExampleScenarioTest.java`
 
 **Interfaces:**
-- Produces: `Match updateScore(MatchId id, int homeScore, int awayScore)`, which returns the updated snapshot.
+- Produces: `Match updateScore(UUID id, int homeScore, int awayScore)`, which returns the updated snapshot.
 
 - [ ] **Step 1: Write failing tests:**
   - An update sets absolute scores; a lower score is accepted (0-1, then 0-0); the same score sent twice gives the same result.
@@ -184,7 +182,7 @@ Owner: `java-engineer`. TDD.
 - Test: `ScoreBoardTest.java` (`@Nested class FinishMatch`)
 
 **Interfaces:**
-- Produces: `Match finishMatch(MatchId id)`, which returns the `FINISHED` snapshot.
+- Produces: `Match finishMatch(UUID id)`, which returns the `FINISHED` snapshot.
 
 - [ ] **Step 1: Write failing tests:** a finished match leaves the summary; finishing it again throws `MatchNotLiveException`; updating a finished match throws `MatchNotLiveException`; finishing an unknown id throws `MatchNotFoundException`; after finishing Spain - Brazil, `startMatch("Spain", "Italy")` succeeds; the finished match is still in the repository with status `FINISHED`.
 - [ ] **Step 2: Run** `./mvnw -q test -Dtest=ScoreBoardTest`. Expected: the new tests fail.
@@ -233,7 +231,7 @@ Owner: `git-repo-maintainer`. Done after Task 7 and before Task 8, so that Task 
 **Files:**
 - Create: `README.md`
 
-- [ ] **Step 1: Write** the README sections: overview, usage example (design 5.1), build and test (`./mvnw verify`), assumptions (design 5.3), reasoning and approaches (design 4), trade-offs and known limits (design 5.8 and 7). Link `docs/design.md`.
+- [ ] **Step 1: Write** the README sections: overview, usage example (design 5.1), build and test (`./mvnw verify`), assumptions (design 5.3), reasoning and approaches (design 4), trade-offs and known limits (design 5.8 and 7), and "Using a database" (design 5.9): the `matches` table, a Spring Data JPA / Hibernate adapter sketch with its own entity, the rule that every repository call is its own transaction with no outer transaction around `ScoreBoard` calls, the multi-instance limits, and separate JPA or Spring Boot modules as a possible next step. Mark the adapter sketch as illustrative, not shipped and not compiled in this repository. Link `docs/design.md`.
 - [ ] **Step 2: Verify** every code sample and claim against the code.
 - [ ] **Step 3: Commit** (after owner approval): `Add README`.
 
