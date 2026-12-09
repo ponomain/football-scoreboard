@@ -94,6 +94,55 @@ class InMemoryMatchRepositoryTest {
     }
 
     @Test
+    void findByTeamReturnsHomeAndAwayLiveAndFinished() {
+        Match first = live("Mexico", "Canada", 1L).finish();
+        Match second = live("Brazil", "Mexico", 2L).finish();
+        Match third = live("Mexico", "Spain", 3L);
+        repository.save(second);
+        repository.save(third);
+        repository.save(first);
+
+        assertThat(repository.findByTeam("mexico")).containsExactlyInAnyOrder(first, second, third);
+    }
+
+    @Test
+    void findByTeamSkipsOtherTeamsMatches() {
+        Match mexico = live("Mexico", "Canada", 1L);
+        repository.save(mexico);
+        repository.save(live("Spain", "Brazil", 2L));
+        repository.save(live("Germany", "France", 3L).finish());
+
+        assertThat(repository.findByTeam("canada")).containsExactly(mexico);
+    }
+
+    @Test
+    void findByTeamOfUnknownKeyIsEmpty() {
+        repository.save(live("Mexico", "Canada", 1L));
+
+        assertThat(repository.findByTeam("italy")).isEmpty();
+    }
+
+    @Test
+    void findByTeamReturnsUnmodifiableSnapshot() {
+        Match mexico = live("Mexico", "Canada", 1L);
+        repository.save(mexico);
+
+        List<Match> snapshot = repository.findByTeam("mexico");
+        repository.save(live("Mexico", "Spain", 2L));
+
+        assertThat(snapshot).containsExactly(mexico);
+        assertThatThrownBy(() -> snapshot.add(live("Spain", "Brazil", 3L)))
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void findByTeamRejectsNull() {
+        assertThatNullPointerException()
+                .isThrownBy(() -> repository.findByTeam(null))
+                .withMessageContaining("teamKey");
+    }
+
+    @Test
     void saveRejectsNull() {
         assertThatNullPointerException()
                 .isThrownBy(() -> repository.save(null))
