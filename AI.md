@@ -36,7 +36,7 @@ coordinator dispatched, one task at a time:
    text to be kept in the repository as `docs/task.md` (removed later, see section 7) and fixed the order
    of authority: the exercise text, then the design, then the plan.
    Committed as `Add design document and implementation plan`,
-   `Add task statement and order of authority` and
+   `Name the order of authority in the plan` and
    `Document storage limits in the design`.
 3. *Build (Task 1).* `java-build-engineer` wrote the Maven build and the
    Maven Wrapper. The owner changed the target from Java 21 to Java 25.
@@ -355,7 +355,8 @@ by the coordinator.
   will be easier to rely on." (21:35) - Outcome: `docs/task.md` (removed
   later, see section 7).
 - Commit and push confirmations (21:37, 21:39) - Outcome:
-  `Add task statement and order of authority`.
+  `Name the order of authority in the plan` (the commit that first
+  carried `docs/task.md`; renamed when the file was purged from history).
 
 ### Phase 5: questions about databases and frameworks (2026-12-08, 21:46 to 21:50)
 
@@ -469,8 +470,11 @@ Tracked in the repository:
 
 - The coding exercise itself - the highest authority. The original PDF is
   not part of the repository. A Markdown restatement, `docs/task.md`, was
-  committed during the work and removed before submission so that the
-  repository does not republish the company's task text.
+  used during the work. Before submission it was removed from the
+  repository and from its history (the history was rewritten, so the
+  commit that introduced it was renamed and the later commit hashes
+  changed), so that the repository does not republish the company's task
+  text.
 - `docs/design.md` - goals and non-goals, the three approaches and the
   reason B was chosen, the rules and corner cases, the summary ordering
   with the example scenario, storage, concurrency and known limits.
