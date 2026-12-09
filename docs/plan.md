@@ -248,7 +248,7 @@ Owners: `git-repo-maintainer` (AI.md, fresh-clone check) and `java-code-reviewer
   3. Decisions: who proposed and who decided each key decision.
   4. Where the owner corrected or redirected the AI.
   5. How AI output was verified.
-  6. Prompt history, grouped by phase, each prompt as a faithful professional English rendering with one line on its outcome; the tooling setup as one line.
+  6. Prompt history: the owner's prompts, grouped by phase, with one line on the outcome.
   7. Artifacts that guided implementation: `docs/design.md`, `docs/plan.md`.
 - [ ] **Step 2: Review** the whole branch with `java-code-reviewer`. Fix findings through `java-engineer`.
 - [ ] **Step 3: Fresh-clone check:** clone into a temporary folder, run `./mvnw verify`. Expected: BUILD SUCCESS.
