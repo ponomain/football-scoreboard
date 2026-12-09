@@ -5,7 +5,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Storage for matches. A repository instance serves exactly one {@code ScoreBoard}: the rules
+ * Storage for matches. A repository instance serves exactly one {@link ScoreBoard}: the rules
  * (validation, "team already playing", status transitions, ordering) and the lock live in
  * {@code ScoreBoard}, so two boards over the same repository instance are not protected against
  * each other. An implementation only stores and returns matches; matches are never removed.

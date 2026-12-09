@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * {@link MatchRepository} that keeps matches in memory. Each method is thread-safe on its own;
- * compound operations are made atomic by the owning {@code ScoreBoard}. The first start sequence
+ * compound operations are made atomic by the owning {@link ScoreBoard}. The first start sequence
  * is {@code 1}.
  */
 public final class InMemoryMatchRepository implements MatchRepository {
