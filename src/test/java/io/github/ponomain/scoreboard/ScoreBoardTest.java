@@ -152,6 +152,55 @@ class ScoreBoardTest {
                     .hasMessageNotContaining(spainMatch.id().toString());
         }
 
+        @ParameterizedTest
+        @ValueSource(strings = {"\tSPAIN\n", "\u2003sPaIn\u3000"})
+        void rejectsSameTeamPaddedWithOtherWhitespace(String spain) {
+            assertThatIllegalArgumentException()
+                    .isThrownBy(() -> board.startMatch("Spain", spain))
+                    .withMessageContaining("itself");
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"\tSPAIN\n", "\u2003sPaIn\u3000"})
+        void rejectsLiveTeamPaddedWithOtherWhitespace(String spain) {
+            Match live = board.startMatch("Spain", "Brazil");
+
+            assertThatThrownBy(() -> board.startMatch(spain, "Chile"))
+                    .isInstanceOf(TeamAlreadyPlayingException.class)
+                    .hasMessageContaining(live.id().toString());
+            assertThat(board.getSummary()).containsExactly(live);
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"\u00A0", "\u2007", "\u202F"})
+        void rejectsNameOfOnlyNoBreakSpace(String blank) {
+            assertThatIllegalArgumentException()
+                    .isThrownBy(() -> board.startMatch(blank, "Canada"))
+                    .withMessageContaining("blank");
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"\u00A0", "\u2007", "\u202F"})
+        void rejectsLiveTeamPaddedWithNoBreakSpace(String space) {
+            Match live = board.startMatch("Spain", "Brazil");
+
+            assertThatThrownBy(() -> board.startMatch("Spain" + space, "Chile"))
+                    .isInstanceOf(TeamAlreadyPlayingException.class)
+                    .hasMessageContaining(live.id().toString());
+            assertThat(board.getSummary()).containsExactly(live);
+        }
+
+        @Test
+        void rejectedStartWithLiveAwayTeamLeavesHomeTeamFree() {
+            Match live = board.startMatch("Spain", "Brazil");
+
+            assertThatThrownBy(() -> board.startMatch("Chile", "Spain"))
+                    .isInstanceOf(TeamAlreadyPlayingException.class);
+            Match chile = board.startMatch("Chile", "Italy");
+
+            assertThat(board.getSummary()).containsExactly(chile, live);
+        }
+
         @Test
         void sameTeamOnBothSidesIsRejectedEvenIfTheTeamIsLive() {
             board.startMatch("Spain", "Brazil");
