@@ -100,7 +100,7 @@ one is covered by a test.
 |---|---|
 | `null` argument | `NullPointerException` |
 | Blank team name (empty or whitespace only) | `IllegalArgumentException` |
-| Team names | Surrounding white space is trimmed: `Character.isWhitespace` plus the no-break spaces U+00A0, U+2007 and U+202F. Inner spaces are kept. The trimmed name is what `Match` shows. Names are compared by a key: the trimmed name lower-cased with `Locale.ROOT`, so `"Spain"` and `" spain "` are the same team |
+| Team names | Surrounding white space is trimmed: `Character.isWhitespace` plus the no-break spaces U+00A0, U+2007 and U+202F. Inner spaces are kept. Characters are composed to Unicode NFC, so `"Curaçao"` typed with a combining cedilla is the same name. The trimmed name is what `Match` shows. Names are compared by a key: the trimmed name lower-cased with `Locale.ROOT` (NFC), so `"Spain"` and `" spain "` are the same team |
 | Same team on both sides | `IllegalArgumentException` |
 | A team already in a live match | `TeamAlreadyPlayingException`; no match is created. A team can play in only one live match at a time |
 | A team whose earlier match is finished | May start a new match |

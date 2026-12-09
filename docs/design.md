@@ -102,7 +102,7 @@ never needs a second read to see the outcome.
 |---|---|
 | `null` argument (team name, id) | `NullPointerException` (Java convention, `Objects.requireNonNull`) |
 | Blank team name (empty or whitespace) | `IllegalArgumentException` |
-| Team names | Trimmed. Display name kept as given after trimming; comparisons use a key: trimmed, lower-cased with `Locale.ROOT`. Whitespace means `Character.isWhitespace` plus the no-break spaces U+00A0, U+2007 and U+202F; inner spaces are kept |
+| Team names | Trimmed. Display name kept as given after trimming; the name is composed to Unicode NFC; comparisons use a key: trimmed, lower-cased with `Locale.ROOT`, NFC. Whitespace means `Character.isWhitespace` plus the no-break spaces U+00A0, U+2007 and U+202F; inner spaces are kept |
 | Same team on both sides (by key, e.g. "Spain" vs " spain ") | `IllegalArgumentException` |
 | A team already in a LIVE match | `TeamAlreadyPlayingException`; the new match is not created |
 | A team that played before and whose match is FINISHED | May start a new match |
@@ -161,7 +161,7 @@ public interface MatchRepository {
 - Matches are never removed; finishing a match saves it with status
   `FINISHED`.
 - Team-name matching is part of the storage contract. A public utility
-  `TeamNames.key(String name)` (trim, lower-case with `Locale.ROOT`)
+  `TeamNames.key(String name)` (trim, lower-case with `Locale.ROOT`, compose to NFC)
   defines it, and `ScoreBoard` and every repository use it, so a database
   implementation can store and index the key. `Match` keeps display
   names only; a repository derives keys from them.

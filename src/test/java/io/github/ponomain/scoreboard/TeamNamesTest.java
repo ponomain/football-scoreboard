@@ -81,6 +81,16 @@ class TeamNamesTest {
     }
 
     @Test
+    void displayNameComposesCharactersToNfc() {
+        assertThat(TeamNames.displayName("Curaçao")).isEqualTo("Curaçao");
+    }
+
+    @Test
+    void keyTreatsComposedAndDecomposedFormsAsOneName() {
+        assertThat(TeamNames.key("Curaçao")).isEqualTo(TeamNames.key("CURAÇAO"));
+    }
+
+    @Test
     void keyDoesNotDependOnDefaultLocale() {
         Locale.setDefault(Locale.forLanguageTag("tr-TR"));
 

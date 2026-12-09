@@ -1,7 +1,7 @@
 # AI usage
 
 This file describes how AI tools were used on the Live Football World Cup
-Scoreboard exercise, as required by `docs/task.md` section 2: a short
+Scoreboard exercise, as required by the coding exercise: a short
 summary of the tools, the prompt history and other context, and the
 artifacts that guided the implementation.
 
@@ -33,7 +33,7 @@ coordinator dispatched, one task at a time:
    approaches, rules and corner cases, storage, concurrency, known limits)
    and then `docs/plan.md` (ten tasks, each test-first, each ending in a
    commit). The owner approved the design, then asked for the exercise
-   text to be kept in the repository as `docs/task.md` and fixed the order
+   text to be kept in the repository as `docs/task.md` (removed later, see section 7) and fixed the order
    of authority: the exercise text, then the design, then the plan.
    Committed as `Add design document and implementation plan`,
    `Add task statement and order of authority` and
@@ -77,7 +77,7 @@ coordinator dispatched, one task at a time:
 
 | Agent | Responsibility in this project | Boundaries (may not) |
 |---|---|---|
-| Coordinator (main session) | Talks to the owner; runs the design discussion; writes `docs/design.md`, `docs/plan.md` and `docs/task.md`; writes the brief for every agent; checks every agent report (runs the build, checks bytes); applied a few small review fixes itself; asks the owner for approval | Does not commit or push without the owner's explicit approval of that specific action; when it disagreed with the owner it advised, and the owner decided |
+| Coordinator (main session) | Talks to the owner; runs the design discussion; writes `docs/design.md` and `docs/plan.md` (and wrote `docs/task.md`, removed later); writes the brief for every agent; checks every agent report (runs the build, checks bytes); applied a few small review fixes itself; asks the owner for approval | Does not commit or push without the owner's explicit approval of that specific action; when it disagreed with the owner it advised, and the owner decided |
 | `git-repo-maintainer` | Repository hygiene (`.gitignore`, `.gitattributes`); commit proposals with files, message and commands (Tasks 1 and 2); the README; this file; the fresh-clone check and the tracked-files scan | Owns commits and documentation, but only commits after the owner's explicit approval of each commit; no GitHub writes (push, PR) without approval; writes no production code, tests or build files |
 | `java-build-engineer` | `pom.xml` and the Maven Wrapper (Task 1) | Build files only; no commits; may use only what Maven downloads itself, no JDK or Maven installers |
 | `java-engineer` | Production code and its unit tests, test-first (Tasks 2 to 6 and 8, and the whitespace fix) | No build files; no commits or pushes; did not edit `docs/` |
@@ -96,7 +96,7 @@ flowchart TD
   O([Owner]) -->|requirements, decisions| C[Coordinator]
   C --> D[docs/design.md]
   D --> OD{Owner reviews and approves the design}
-  OD --> P[docs/plan.md and docs/task.md]
+  OD --> P[docs/plan.md]
   P --> T[Next task]
   T --> I[Implementer: build, engineer or QA agent]
   I --> R1[Tests first: red evidence]
@@ -181,7 +181,7 @@ ones.
   diagram to the plan.
 - **Source of truth.** The owner fixed the order exercise text > design >
   plan and asked to turn the PDF into `docs/task.md` instead of keeping it
-  only outside the repository. The coordinator then checked the design and
+  only outside the repository (the file was removed later, see section 7). The coordinator then checked the design and
   the plan against it line by line.
 - **Extra operation widened.** The coordinator offered "find the live
   match by team"; the owner asked for the whole history with statuses.
@@ -266,7 +266,7 @@ ones.
   `./mvnw -B verify`: BUILD SUCCESS, 139 tests.
 - **Whole-branch review.** Before the final commits `java-code-reviewer`
   reviewed the whole branch read-only (code, tests, `README.md`,
-  `docs/design.md` and this file) against `docs/task.md` and re-ran
+  `docs/design.md` and this file) against the exercise text and re-ran
   `./mvnw verify`: BUILD SUCCESS, 139 tests. It found no bugs in the code;
   its findings were about wording in this file and the docs, two missing
   `@throws` lines in Javadoc and a stale line in the design, and they were
@@ -298,11 +298,11 @@ by the coordinator.
 
 ### Phase 2: ground rules (2026-12-08, from 20:35)
 
-- "Every commit and every push only after my approval>" - Outcome: no agent or
+- "Every commit and every push only after my approval." - Outcome: no agent or
   coordinator commits or pushes on its own; each
   commit and each push needs the owner's approval of that specific
   action, and agent briefs say not to commit or push.
-- "Work directly on main, no feature branch or worktree>" - Outcome: all commits
+- "Work directly on main, no feature branch or worktree." - Outcome: all commits
   go straight to `main`; no feature branch and no worktree.
 - "Yes, commit." "Let's push the repository to my GitHub first." - Outcome:
   first commit `Set up repository hygiene` pushed.
@@ -352,7 +352,8 @@ by the coordinator.
   contradict the PDF." (21:33) - Outcome: order of authority, line-by-line
   check, two plan gaps found.
 - "Let's convert the PDF to Markdown and include it in the repository; it
-  will be easier to rely on." (21:35) - Outcome: `docs/task.md`.
+  will be easier to rely on." (21:35) - Outcome: `docs/task.md` (removed
+  later, see section 7).
 - Commit and push confirmations (21:37, 21:39) - Outcome:
   `Add task statement and order of authority`.
 
@@ -466,8 +467,10 @@ by the coordinator.
 
 Tracked in the repository:
 
-- `docs/task.md` - the exercise text restated in the repository; the
-  highest authority. The original PDF is not part of the repository.
+- The coding exercise itself - the highest authority. The original PDF is
+  not part of the repository. A Markdown restatement, `docs/task.md`, was
+  committed during the work and removed before submission so that the
+  repository does not republish the company's task text.
 - `docs/design.md` - goals and non-goals, the three approaches and the
   reason B was chosen, the rules and corner cases, the summary ordering
   with the example scenario, storage, concurrency and known limits.
