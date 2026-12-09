@@ -31,7 +31,11 @@ public final class ScoreBoard {
         this(new InMemoryMatchRepository());
     }
 
-    /** Creates a scoreboard backed by the given repository, which no other board may use. */
+    /**
+     * Creates a scoreboard backed by the given repository, which no other board may use.
+     *
+     * @throws NullPointerException if {@code repository} is {@code null}
+     */
     public ScoreBoard(MatchRepository repository) {
         this.repository = Objects.requireNonNull(repository, "repository must not be null");
     }
