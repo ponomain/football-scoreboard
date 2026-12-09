@@ -1,5 +1,6 @@
 package io.github.ponomain.scoreboard;
 
+import java.text.Normalizer;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -13,7 +14,7 @@ public final class TeamNames {
 
     /**
      * Returns the name to show: the given name with surrounding whitespace, including no-break
-     * spaces, removed; inner characters and case kept.
+     * spaces, removed and characters composed to Unicode NFC; inner characters and case kept.
      *
      * @throws NullPointerException     if {@code name} is {@code null}
      * @throws IllegalArgumentException if {@code name} is empty or blank
@@ -31,7 +32,7 @@ public final class TeamNames {
         if (start == end) {
             throw new IllegalArgumentException("team name must not be blank");
         }
-        return name.substring(start, end);
+        return Normalizer.normalize(name.substring(start, end), Normalizer.Form.NFC);
     }
 
     /**
@@ -42,7 +43,7 @@ public final class TeamNames {
      * @throws IllegalArgumentException if {@code name} is empty or blank
      */
     public static String key(String name) {
-        return displayName(name).toLowerCase(Locale.ROOT);
+        return Normalizer.normalize(displayName(name).toLowerCase(Locale.ROOT), Normalizer.Form.NFC);
     }
 
     private static boolean isSpace(char c) {

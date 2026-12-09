@@ -2,19 +2,17 @@
 
 > **Status: executed.** Tasks 1 to 10 are done. The plan is kept as the record of what guided the work (see `AI.md`).
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** A thread-safe Java 25 library that keeps a live football scoreboard with match history, built test-first.
 
 **Architecture:** `ScoreBoard` owns the rules (validation, statuses, ordering) and a read-write lock. Storage sits behind `MatchRepository`, with an in-memory default. `Match` is an immutable record; every change saves a new value.
 
 **Tech Stack:** Java 25, Maven (with Maven Wrapper), JUnit Jupiter, AssertJ.
 
-**Requirements:** `docs/task.md` (the task statement)
+**Requirements:** the original coding exercise (PDF, not part of the repository)
 
 **Spec:** `docs/design.md`
 
-**Order of authority:** `docs/task.md` > `docs/design.md` > this plan.
+**Order of authority:** the coding exercise > `docs/design.md` > this plan.
 Nothing may contradict the task statement. If a lower document disagrees
 with a higher one, stop and raise it with the owner before going on.
 

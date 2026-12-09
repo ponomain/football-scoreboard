@@ -191,6 +191,16 @@ class ScoreBoardTest {
         }
 
         @Test
+        void rejectsLiveTeamWrittenWithDecomposedCharacters() {
+            Match live = board.startMatch("Curaçao", "Brazil");
+
+            assertThatThrownBy(() -> board.startMatch("Curaçao", "Chile"))
+                    .isInstanceOf(TeamAlreadyPlayingException.class)
+                    .hasMessageContaining(live.id().toString());
+            assertThat(board.getSummary()).containsExactly(live);
+        }
+
+        @Test
         void rejectedStartWithLiveAwayTeamLeavesHomeTeamFree() {
             Match live = board.startMatch("Spain", "Brazil");
 
