@@ -48,7 +48,7 @@ status, and finished matches stay queryable.
 ## 3. Constraints
 
 - Java 25 (LTS), Maven, packaged as a plain library jar.
-- Test dependencies only: JUnit 5 and AssertJ. No runtime dependencies.
+- Test dependencies only: JUnit Jupiter 6 and AssertJ. No runtime dependencies.
 - Every requirement and every corner case below is covered by a test.
 - The extra operation (section 5.6) lands in its own distinct commit.
 - All documentation and commit messages are in English.
@@ -108,7 +108,7 @@ never needs a second read to see the outcome.
 | A team that played before and whose match is FINISHED | May start a new match |
 | Negative score | `IllegalArgumentException` |
 | Score lower than the current one | Allowed (VAR corrections); scores are absolute, not increments |
-| Same score sent twice | Allowed; result is identical (safe to retry) |
+| Same score sent twice | Allowed; result is identical when sent twice in a row (another client may change the match in between) |
 | Unknown match id (update / finish) | `MatchNotFoundException` |
 | Update or finish of a FINISHED match | `MatchNotLiveException` |
 | Summary with no live matches | Empty list |
@@ -224,7 +224,8 @@ What an implementation needs:
   query and a native `@Query` for the sequence; and a class implementing
   `MatchRepository` on top of it, where `save` loads the entity by id (or
   creates one), copies the `Match` into it and saves it, and `findById`
-  and `findLive` map the entities back. Each of its methods is its own
+  and `findLive` map the entities back, and `findByTeam` queries
+  `home_key` or `away_key`. Each of its methods is its own
   `@Transactional` call.
 - `Match` is an immutable record without persistence annotations and
   the library has no persistence dependency. A JPA service maps `Match`
@@ -280,7 +281,7 @@ instances the database itself must enforce the rule (section 7).
 
 ## 8. Left to the builder
 
-- Package and Maven coordinates (proposed: groupId `io.github.ponomain`,
+- Package and Maven coordinates (decided: groupId `io.github.ponomain`,
   artifactId `football-scoreboard`, package `io.github.ponomain.scoreboard`).
 - Exact exception messages, which should name the offending match or team.
 - `toString()` format of `Match` (for example `Mexico 0 - Canada 5`).

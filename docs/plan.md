@@ -31,11 +31,11 @@ with a higher one, stop and raise it with the owner before going on.
 
 Inputs the spec implies that are most likely to bite a user, each pinned by a test in the owning task:
 
-1. The same team spelled differently ("Spain" vs " spain ") is already playing → `TeamAlreadyPlayingException` (Task 4).
-2. A team live as the *away* side tries to start as the *home* side of a new match → rejected (Task 4).
+1. The same team spelled differently ("Spain" vs " spain ") is already playing -> `TeamAlreadyPlayingException` (Task 4).
+2. A team live as the *away* side tries to start as the *home* side of a new match -> rejected (Task 4).
 3. The default locale is Turkish (`tr-TR`): "ITALY" and "italy" must still match (Task 2).
 4. Scores near `Integer.MAX_VALUE`: `totalScore()` does not overflow and ordering stays correct (Task 5).
-5. A caller modifies a returned list → `UnsupportedOperationException`, board unchanged (Task 4).
+5. A caller modifies a returned list -> `UnsupportedOperationException`, board unchanged (Task 4).
 
 ## Workflow
 
