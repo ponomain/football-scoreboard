@@ -102,7 +102,7 @@ never needs a second read to see the outcome.
 |---|---|
 | `null` argument (team name, id) | `NullPointerException` (Java convention, `Objects.requireNonNull`) |
 | Blank team name (empty or whitespace) | `IllegalArgumentException` |
-| Team names | Trimmed. Display name kept as given after trimming; comparisons use a key: trimmed, lower-cased with `Locale.ROOT`. Whitespace means Unicode white space, so no-break spaces (U+00A0, U+2007, U+202F) are trimmed too; inner spaces are kept |
+| Team names | Trimmed. Display name kept as given after trimming; comparisons use a key: trimmed, lower-cased with `Locale.ROOT`. Whitespace means `Character.isWhitespace` plus the no-break spaces U+00A0, U+2007 and U+202F; inner spaces are kept |
 | Same team on both sides (by key, e.g. "Spain" vs " spain ") | `IllegalArgumentException` |
 | A team already in a LIVE match | `TeamAlreadyPlayingException`; the new match is not created |
 | A team that played before and whose match is FINISHED | May start a new match |
@@ -208,15 +208,24 @@ index in memory would be complexity without a measurable gain.
 The library ships no database code (a non-goal, section 2). A service
 that wants persistent storage implements `MatchRepository` itself and
 passes it to `new ScoreBoard(repository)`; the rules, ordering and
-locking stay in `ScoreBoard`. The README carries a worked sketch for
-Spring Data JPA and Hibernate. It is illustrative and not shipped.
+locking stay in `ScoreBoard`. No adapter code is shipped.
 
 What an implementation needs:
 
-- A `matches` table with a column per `Match` field, the primary key
-  `id` (UUID), two key columns filled with `TeamNames.key(...)` for
-  lookups and indexes, and a database sequence behind
-  `nextStartSequence()`.
+- A `matches` table with a column per `Match` field (`id`, `home_team`,
+  `away_team`, `home_score`, `away_score`, `status`, `start_sequence`),
+  the primary key `id` (UUID), two key columns `home_key` and `away_key`
+  filled with `TeamNames.key(...)` for lookups and indexes, and a
+  database sequence behind `nextStartSequence()`.
+- With Spring Data JPA and Hibernate the adapter is three small pieces:
+  an entity for the table, with a `@Version` column that is not part of
+  `Match`, and two methods that copy a `Match` into it and build a
+  `Match` from it; a `JpaRepository` for the entity with a `findByStatus`
+  query and a native `@Query` for the sequence; and a class implementing
+  `MatchRepository` on top of it, where `save` loads the entity by id (or
+  creates one), copies the `Match` into it and saves it, and `findById`
+  and `findLive` map the entities back. Each of its methods is its own
+  `@Transactional` call.
 - `Match` is an immutable record without persistence annotations and
   the library has no persistence dependency. A JPA service maps `Match`
   to its own entity and keeps storage-only data there, for example a
@@ -254,8 +263,11 @@ instances the database itself must enforce the rule (section 7).
   rule and concurrent updates need database constraints or optimistic
   locking.
 - `Match` has no version field. Optimistic locking across several
-  service instances needs one: either a field added to `Match`, or a
-  version column kept by the repository implementation itself.
+  service instances needs one, passed back to the repository on `save`.
+  A version column kept only inside the repository cannot detect an
+  update based on a stale read, because `ScoreBoard` reads and saves in
+  separate calls. A conditional update (`... WHERE id = ? AND status =
+  'LIVE'`) plus database constraints is the alternative.
 - Storage failures are not modelled. `MatchRepository` declares no
   checked exceptions, so a database or Redis implementation has to wrap
   its own errors (lost connection, timeout) in an unchecked exception.
