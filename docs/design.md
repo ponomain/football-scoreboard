@@ -102,7 +102,7 @@ never needs a second read to see the outcome.
 |---|---|
 | `null` argument (team name, id) | `NullPointerException` (Java convention, `Objects.requireNonNull`) |
 | Blank team name (empty or whitespace) | `IllegalArgumentException` |
-| Team names | Trimmed. Display name kept as given after trimming; comparisons use a key: trimmed, lower-cased with `Locale.ROOT` |
+| Team names | Trimmed. Display name kept as given after trimming; comparisons use a key: trimmed, lower-cased with `Locale.ROOT`. Whitespace means Unicode white space, so no-break spaces (U+00A0, U+2007, U+202F) are trimmed too; inner spaces are kept |
 | Same team on both sides (by key, e.g. "Spain" vs " spain ") | `IllegalArgumentException` |
 | A team already in a LIVE match | `TeamAlreadyPlayingException`; the new match is not created |
 | A team that played before and whose match is FINISHED | May start a new match |
