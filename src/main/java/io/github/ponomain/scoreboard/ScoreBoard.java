@@ -8,12 +8,12 @@ import java.util.UUID;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 /**
- * Live football scoreboard: starts matches, updates their scores and lists the matches in
- * progress. Safe for use by many threads.
+ * Live football scoreboard: starts matches, updates their scores, finishes them and lists the
+ * matches in progress. Safe for use by many threads.
  *
- * <p>Use one instance per repository, because the lock belongs to the instance. With a
- * transactional repository, let each repository call commit on its own and do not wrap calls to
- * this class in an outer transaction (design section 5.9).
+ * <p>Use one instance per repository. With a transactional repository, let each repository call
+ * commit on its own and do not wrap calls to this class in an outer transaction (design section
+ * 5.9).
  */
 public final class ScoreBoard {
 
@@ -100,6 +100,31 @@ public final class ScoreBoard {
             Match updated = match.withScore(homeScore, awayScore);
             repository.save(updated);
             return updated;
+        } finally {
+            lock.writeLock().unlock();
+        }
+    }
+
+    /**
+     * Finishes a live match, which then leaves the summary but keeps its score.
+     *
+     * @return the finished match
+     * @throws NullPointerException   if {@code id} is {@code null}
+     * @throws MatchNotFoundException if no match has this id
+     * @throws MatchNotLiveException  if the match is already finished
+     */
+    public Match finishMatch(UUID id) {
+        Objects.requireNonNull(id, "id must not be null");
+
+        lock.writeLock().lock();
+        try {
+            Match match = repository.findById(id).orElseThrow(() -> new MatchNotFoundException(id));
+            if (!match.isLive()) {
+                throw new MatchNotLiveException(match);
+            }
+            Match finished = match.finish();
+            repository.save(finished);
+            return finished;
         } finally {
             lock.writeLock().unlock();
         }

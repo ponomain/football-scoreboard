@@ -5,12 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -18,33 +14,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class ScoreBoardTest {
-
-    /** Repository whose {@code findLive()} lists matches in the order they were first saved. */
-    private static final class InsertionOrderRepository implements MatchRepository {
-
-        private final Map<UUID, Match> matches = new LinkedHashMap<>();
-        private final AtomicLong startSequence = new AtomicLong();
-
-        @Override
-        public long nextStartSequence() {
-            return startSequence.incrementAndGet();
-        }
-
-        @Override
-        public void save(Match match) {
-            matches.put(match.id(), match);
-        }
-
-        @Override
-        public Optional<Match> findById(UUID id) {
-            return Optional.ofNullable(matches.get(id));
-        }
-
-        @Override
-        public List<Match> findLive() {
-            return matches.values().stream().filter(Match::isLive).toList();
-        }
-    }
 
     @Test
     void constructorRejectsNullRepository() {
@@ -241,8 +210,6 @@ class ScoreBoardTest {
     @Nested
     class Summary {
 
-        // Returns live matches oldest first, so a summary that lacks the "most recently started
-        // first" tie-break would come out in the wrong order every time, not by chance.
         private final InsertionOrderRepository repository = new InsertionOrderRepository();
         private final ScoreBoard board = new ScoreBoard(repository);
 
@@ -318,7 +285,6 @@ class ScoreBoardTest {
     @Nested
     class UpdateScore {
 
-        // Returns live matches oldest first, so the tie-break check below cannot pass by chance.
         private final InsertionOrderRepository repository = new InsertionOrderRepository();
         private final ScoreBoard board = new ScoreBoard(repository);
 
@@ -443,15 +409,89 @@ class ScoreBoardTest {
 
         @Test
         void rejectsFinishedMatchAndKeepsIt() {
-            Match finished = new Match(UUID.randomUUID(), "Spain", "Brazil", 1, 0,
-                    MatchStatus.FINISHED, repository.nextStartSequence());
-            repository.save(finished);
+            Match match = board.startMatch("Spain", "Brazil");
+            board.updateScore(match.id(), 1, 0);
+            Match finished = board.finishMatch(match.id());
 
-            assertThatThrownBy(() -> board.updateScore(finished.id(), 2, 0))
+            assertThatThrownBy(() -> board.updateScore(match.id(), 2, 0))
                     .isInstanceOf(MatchNotLiveException.class)
-                    .hasMessageContaining(finished.id().toString());
+                    .hasMessageContaining(match.id().toString());
 
-            assertThat(repository.findById(finished.id())).contains(finished);
+            assertThat(repository.findById(match.id())).contains(finished);
+        }
+    }
+
+    @Nested
+    class FinishMatch {
+
+        private final InMemoryMatchRepository repository = new InMemoryMatchRepository();
+        private final ScoreBoard board = new ScoreBoard(repository);
+
+        @Test
+        void finishedMatchLeavesSummaryAndKeepsItsScore() {
+            Match mexico = board.startMatch("Mexico", "Canada");
+            Match spain = board.startMatch("Spain", "Brazil");
+            board.updateScore(spain.id(), 2, 1);
+
+            Match finished = board.finishMatch(spain.id());
+
+            assertThat(finished).isEqualTo(new Match(spain.id(), "Spain", "Brazil", 2, 1,
+                    MatchStatus.FINISHED, spain.startSequence()));
+            assertThat(board.getSummary()).containsExactly(mexico);
+        }
+
+        @Test
+        void finishedMatchStaysInRepositoryAsFinished() {
+            Match match = board.startMatch("Spain", "Brazil");
+
+            Match finished = board.finishMatch(match.id());
+
+            assertThat(repository.findById(match.id())).contains(finished);
+            assertThat(finished.status()).isEqualTo(MatchStatus.FINISHED);
+        }
+
+        @Test
+        void rejectsFinishingTwiceAndKeepsStoredMatch() {
+            Match match = board.startMatch("Spain", "Brazil");
+            Match finished = board.finishMatch(match.id());
+
+            assertThatThrownBy(() -> board.finishMatch(match.id()))
+                    .isInstanceOf(MatchNotLiveException.class)
+                    .hasMessageContaining(match.id().toString());
+
+            assertThat(repository.findById(match.id())).contains(finished);
+        }
+
+        @Test
+        void rejectsUnknownId() {
+            Match live = board.startMatch("Mexico", "Canada");
+            UUID unknown = UUID.randomUUID();
+
+            assertThatThrownBy(() -> board.finishMatch(unknown))
+                    .isInstanceOf(MatchNotFoundException.class)
+                    .hasMessageContaining(unknown.toString());
+
+            assertThat(board.getSummary()).containsExactly(live);
+        }
+
+        @Test
+        void rejectsNullId() {
+            assertThatNullPointerException()
+                    .isThrownBy(() -> board.finishMatch(null))
+                    .withMessageContaining("id");
+        }
+
+        @Test
+        void teamsOfFinishedMatchCanStartNewMatches() {
+            Match spain = board.startMatch("Spain", "Brazil");
+            board.finishMatch(spain.id());
+
+            Match spainItaly = board.startMatch("Spain", "Italy");
+            Match chileBrazil = board.startMatch("Chile", "Brazil");
+
+            assertThat(board.getSummary()).containsExactly(chileBrazil, spainItaly);
+            assertThat(spainItaly.id()).isNotEqualTo(spain.id());
+            assertThat(spainItaly.startSequence()).isGreaterThan(spain.startSequence());
         }
     }
 }
