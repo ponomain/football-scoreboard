@@ -1,93 +1,43 @@
 # AI usage
 
-This file describes how AI tools were used on the Live Football World Cup
-Scoreboard exercise, as required by the coding exercise: a short
-summary of the tools, the prompt history and other context, and the
-artifacts that guided the implementation.
+How AI tools were used on the Live Football World Cup Scoreboard exercise:
+a summary, the prompt history with its context, and the artifacts that
+guided the implementation.
 
-It is compiled from a local working log that was kept automatically while
-the work was done (see "Gaps in the record" at the end). Nothing here is
-reconstructed from memory: where the log has no record, this file says so.
-The owner is the person who owns the repository and made every decision
-that matters; "the coordinator" is the main AI assistant session.
+It is compiled from a local log that a hook kept while the work was done.
+Section 6 marks what the log does not cover. "The owner" is the person who
+owns the repository and made every decision that matters; "the coordinator"
+is the main AI assistant session.
 
 ## 1. Summary
 
-**Tools.** Claude Code (desktop app), model Claude Sonnet 5.5 for the
-coordinator, used as an orchestrating assistant, plus specialised Claude Code
-subagents (each running on the model set in its agent definition) that the
-coordinator dispatched, one task at a time:
-`git-repo-maintainer`, `java-build-engineer`, `java-engineer`,
-`java-qa-engineer` and `java-code-reviewer`.
+The tool was Claude Code (desktop app). The coordinator ran on Claude Sonnet
+5.5 and dispatched specialised subagents one task at a time, each on the
+model set in its agent definition.
 
-**How AI was used, phase by phase.**
-
-1. *Repository setup.* The owner attached the exercise text and asked for
-   an empty repository, then for the global agent set to be used.
-   `git-repo-maintainer` wrote `.gitignore`, `.gitattributes` and a local
-   usage log, and proposed the first commit (`Set up repository hygiene`).
-   The owner added the rules that govern everything below: every commit and every push needs the owner's
-   approval.
-2. *Design.* A brainstorming discussion between the owner and the
-   coordinator produced `docs/design.md` (goals, non-goals, three
-   approaches, rules and corner cases, storage, concurrency, known limits)
-   and then `docs/plan.md` (ten tasks, each test-first, each ending in a
-   commit). The owner approved the design, then asked for the exercise
-   text to be kept in the repository as `docs/task.md` (removed later, see section 7) and fixed the order
-   of authority: the exercise text, then the design, then the plan.
-   Committed as `Add design document and implementation plan`,
-   `Name the order of authority in the plan` and
-   `Document storage limits in the design`.
-3. *Build (Task 1).* `java-build-engineer` wrote the Maven build and the
-   Maven Wrapper. The owner changed the target from Java 21 to Java 25.
-   Commits: `Target Java 25`, `Add Maven build with Java 25 and JUnit 6`,
-   `Add Maven Wrapper pinned to Maven 3.9.16`.
-4. *Implementation (Tasks 2 to 6).* `java-engineer` implemented each task
-   test-first; `java-code-reviewer` reviewed each diff read-only before
-   any commit was proposed. Commits: `Use a plain UUID as the match id and
-   document database use`, `Add TeamNames for team name normalisation`,
-   `Add immutable Match record and MatchStatus`,
-   `Add ScoreBoard exception hierarchy`,
-   `Add match repository with in-memory implementation`,
-   `Document that the library has no DTO layer`,
-   `Add scoreboard with match start and live summary`,
-   `Add score updates and the example scenario test`,
-   `Shorten Javadoc in Match and MatchRepository`,
-   `Simplify the prompt history item in the AI.md plan`,
-   `Add finishing matches with status history`.
-5. *Hardening (Task 7).* `java-qa-engineer` added concurrency tests and
-   edge-case tests and found a real defect: no-break spaces were not
-   trimmed from team names, so `"Spain"` and `"Spain<NBSP>"` were two
-   teams. The owner decided to fix it; `java-engineer` fixed it test-first.
-   Commits: `Add concurrency tests for the scoreboard`,
-   `Trim no-break spaces in team names and cover whitespace edge cases`.
-6. *README and extra operation (Tasks 9 and 8).* `git-repo-maintainer`
-   wrote the README from the code and design; a reviewer checked every
-   claim and found one misleading statement about optimistic locking, which
-   was corrected (`Correct the optimistic locking and whitespace notes in
-   the design`, `Add README`). The one extra operation chosen by the owner,
-   a team's match history, landed in its own commit:
-   `Add team match history`.
-7. *Final (Task 10).* This file, a review of the whole branch, a build from
-   a fresh clone and a scan of the tracked files.
+1. The owner and the coordinator discussed the design, which became
+   `docs/design.md` and then `docs/plan.md`, ten test-first tasks.
+2. Subagents wrote the Maven build, the code and the tests. A read-only
+   reviewer checked each task before a commit was proposed.
+3. Hardening tests found that no-break spaces were not trimmed from team
+   names; the owner had it fixed.
+4. The README and this file were written from the code and the design, and
+   the whole branch was reviewed and built from a fresh clone.
 
 ## 2. AI workflow
 
 ### Agents
 
-| Agent | Responsibility in this project | Boundaries (may not) |
+| Agent | Responsibility | May not |
 |---|---|---|
-| Coordinator (main session) | Talks to the owner; runs the design discussion; writes `docs/design.md` and `docs/plan.md` (and wrote `docs/task.md`, removed later); writes the brief for every agent; checks every agent report (runs the build, checks bytes); applied a few small review fixes itself; asks the owner for approval | Does not commit or push without the owner's explicit approval of that specific action; when it disagreed with the owner it advised, and the owner decided |
-| `git-repo-maintainer` | Repository hygiene (`.gitignore`, `.gitattributes`); commit proposals with files, message and commands (Tasks 1 and 2); the README; this file; the fresh-clone check and the tracked-files scan | Owns commits and documentation, but only commits after the owner's explicit approval of each commit; no GitHub writes (push, PR) without approval; writes no production code, tests or build files |
-| `java-build-engineer` | `pom.xml` and the Maven Wrapper (Task 1) | Build files only; no commits; may use only what Maven downloads itself, no JDK or Maven installers |
-| `java-engineer` | Production code and its unit tests, test-first (Tasks 2 to 6 and 8, and the whitespace fix) | No build files; no commits or pushes; did not edit `docs/` |
-| `java-qa-engineer` | Concurrency tests and edge-case tests (Task 7) | Test sources only; does not fix production bugs, it reports them to the owner |
-| `java-code-reviewer` | Independent review of each task's diff against the exercise, the design and the plan; review of the README | Read-only: edits nothing, commits nothing; findings go back to the implementer |
+| Coordinator (main session) | Talks to the owner; writes the design and the plan (and `docs/task.md`, removed later); briefs agents and checks their reports; applied a few small review fixes itself | Commit or push without the owner's approval of that action |
+| `git-repo-maintainer` | `.gitignore`, `.gitattributes`, commit proposals (Tasks 1 and 2), README, this file, fresh-clone check, tracked-files scan | Write production code, tests or build files; commit or push without approval |
+| `java-build-engineer` | `pom.xml` and the Maven Wrapper (Task 1) | Commit; install a JDK or Maven |
+| `java-engineer` | Production code and unit tests (Tasks 2 to 6 and 8, the whitespace fix) | Touch build files or `docs/`; commit or push |
+| `java-qa-engineer` | Concurrency and edge-case tests (Task 7) | Change anything but test sources; production bugs are reported to the owner |
+| `java-code-reviewer` | Review of each task against the exercise, design and plan; review of the README and the branch | Edit or commit anything |
 
-Every commit and push in this repository was approved by the owner in the
-conversation. In practice the commit commands were run by the main session
-after that approval; `git-repo-maintainer` prepared the commit proposals
-for Tasks 1 and 2 and wrote the README.
+The main session ran the commit commands after the owner's approval.
 
 ### Chain from requirements to commit
 
@@ -114,172 +64,100 @@ flowchart TD
   FR --> FC[Fresh-clone build and tracked-files scan]
 ```
 
-Two points about what the log shows. First, the plan sketched a separate
-design-review agent; the log records no such run, only the owner reading and
-approving the design, so the diagram shows the owner at that step. Second,
-the whole-branch review (Task 10, step 2) by `java-code-reviewer` ran after
-the fresh-clone build and after this file was drafted. It covered the
-library, the tests, `README.md`, `docs/design.md` and this file, and its
-findings were applied before the final commits, apart from a few cosmetic
-ones.
+The whole-branch review ran after the fresh-clone build and the first draft of
+this file.
 
 ### Control gates
 
-- **Owner approval for every commit and every push.** Approval of one
-  commit was not treated as approval of the next. Agents were told in their
-  briefs not to commit or push.
-- **Small commits.** The owner asked for small commits and later relaxed it
-  to a guideline of about 500 lines where code is logically inseparable
-  (for example the generated Maven Wrapper scripts).
-- **Tests before code, with red evidence.** Implementers had to show the
-  failing run (compilation failure or red test) before the green run.
-- **A green `./mvnw verify` before each commit**, with `-Xlint:all -Werror`
-  so any compiler warning fails the build.
-- **Independent review of each task** by a read-only reviewer before a
-  commit was proposed.
-- **Byte checks.** Changed source files were checked for carriage-return
-  bytes and for non-ASCII bytes.
-- **Prompts and replies logged automatically.** The owner's prompts and the
-  assistant's final replies were appended to a local log by a hook, so the
-  prompt history below comes from a record, not from memory.
+- The owner approves every commit and every push, one at a time.
+- Commits stay small: about 500 lines at most, unless the code is logically
+  inseparable.
+- Implementers show a failing run before the passing one.
+- `./mvnw verify` with `-Xlint:all -Werror` passes before each commit.
+- A read-only reviewer checks each task before its commit is proposed.
+- Changed source files are checked for carriage returns and non-ASCII bytes.
+- A hook logs the owner's prompts and the assistant's final replies.
 
 ## 3. Decisions
 
-| Decision | Proposed by                                                                                                      | Decided by                                                               |
-|---|------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|
-| Minimal but robust library: corner cases handled, extensible, easy to use, embeddable in a microservice with a database | Owner                                                                                                            | Owner                                                                    |
-| Operations take the match id, not a pair of team names (avoids team-order mix-ups and typos) | Owner                                                                                                            | Owner                                                                    |
-| Matches are never deleted; each has a status LIVE or FINISHED; history matters | Owner                                                                                                            | Owner                                                                    |
-| Scores are absolute, can go down (VAR corrections), negative rejected | Coordinator                                                                                                      | Owner (accepted)                                                         |
-| Structure "B": rules in `ScoreBoard`, storage behind a `MatchRepository` interface with an in-memory default, immutable `Match` snapshots (alternatives A: one class with hard-wired storage, and C: atomicity inside every repository, rejected) | Coordinator (three options)                                                                                      | Owner                                                                    |
-| In-process `ReentrantReadWriteLock` in `ScoreBoard` (part of option B); known limit: one process only | Coordinator                                                                                                      | Owner (by choosing B)                                                    |
-| Extra operation: team match history with statuses (`findMatchesByTeam`), in its own commit | Coordinator suggested "find the live match by team"; the owner extended it to a full history                     | Owner                                                                    |
-| Teams compared by a key (trimmed, lower-cased with `Locale.ROOT`); display name kept as given; a team cannot be in two live matches | Coordinator                                                                                                      | Owner (accepted)                                                         |
-| Whitespace in names includes no-break spaces (U+00A0, U+2007, U+202F) | `java-qa-engineer` found the defect                                                                              | Owner ("yes, fix it"); `java-engineer` implemented                       |
-| Summary order: total score, then `startSequence` (a counter from the repository), not the clock | Total score and "most recently started first" come from the exercise; the counter was proposed by the coordinator | Owner (accepted; later asked why it exists and where it is used)         |
-| Java 25 (design first said Java 21) | Owner                                                                                                            | Owner; the coordinator had advised 21 for compatibility                  |
-| Plain `UUID` id inside `Match`, no `MatchId` wrapper (the coordinator's first version had a wrapper) | Owner                                                                                                            | Owner                                                                    |
-| No database code in the library; a service writes its own `MatchRepository` adapter (coordinator's options: A docs only, B extra JPA/Spring modules, C contract test; A chosen) | Coordinator (options, recommended A)                                                                             | Owner                                                                    |
-| No Lombok (`Match` is already a record) | Owner raised it; the coordinator recommended against                                                             | Owner (accepted and continued)                                           |
-| No DTO layer in the library; `Match` is both the domain model and the public result type | Owner raised it; the coordinator recommended against a DTO                                                       | Owner ("add it" to the design)                                           |
-| `getSummary()` returns an unmodifiable `List`, not a `Set` | Coordinator (explained the choice when the owner asked)                                                          | Owner (accepted)                                                         |
-| Short Javadoc: one sentence of contract plus `@throws` per public method, no implementation details | Owner asked for shorter; the coordinator proposed the rule                                                       | Owner                                                                    |
-| README "Using a database" section cut to one paragraph with a link to the design | Owner questioned the section; the coordinator proposed the cut                                                   | Owner                                                                    |
-| No Spring or other framework in the library | The design (a non-goal from the start)                                                                           | Confirmed when the owner asked; the coordinator advised it was excessive |
-| Plan executed by per-task agents with independent review, not in one session | Owner                                                                                                            | Owner                                                                    |
-| Work directly on `main` without a feature branch or worktree | Owner                                                                                                            | Owner                                                                    |
+| Decision | Proposed by | Decided by |
+|---|---|---|
+| Minimal but robust library: corner cases handled, extensible, easy to use, embeddable in a microservice with a database | Owner | Owner |
+| Operations take the match id, not a pair of team names (avoids team-order mix-ups and typos) | Owner | Owner |
+| Matches are never deleted; each is LIVE or FINISHED | Owner | Owner |
+| Scores are absolute and can go down (VAR); negative rejected | Coordinator | Owner (accepted) |
+| Structure "B": rules in `ScoreBoard`, storage behind `MatchRepository`, immutable `Match` snapshots (A: one class with hard-wired storage, and C: atomicity inside every repository, rejected) | Coordinator (three options) | Owner |
+| `ReentrantReadWriteLock` in `ScoreBoard`; known limit: one process only | Coordinator | Owner (by choosing B) |
+| Extra operation: team match history (`findMatchesByTeam`), in its own commit | Coordinator suggested "find the live match by team"; the owner extended it to a full history | Owner |
+| Teams compared by a key (trimmed, lower-cased with `Locale.ROOT`); a team cannot be in two live matches | Coordinator | Owner (accepted) |
+| No-break spaces (U+00A0, U+2007, U+202F) count as white space | `java-qa-engineer` found the defect | Owner |
+| Summary order: total score, then `startSequence` (a counter from the repository), not the clock | The exercise (order); coordinator (counter) | Owner (accepted) |
+| Java 25 (design first said 21) | Owner | Owner; the coordinator had advised 21 for compatibility |
+| Plain `UUID` id in `Match`; the coordinator's `MatchId` wrapper removed | Owner | Owner |
+| No database code in the library (options: docs only, extra JPA/Spring modules, contract test) | Coordinator (recommended docs only) | Owner |
+| No Lombok (`Match` is already a record) | Owner raised it; the coordinator advised against | Owner |
+| No DTO layer; `Match` is the domain model and the public result type | Owner raised it; the coordinator advised against a DTO | Owner |
+| `getSummary()` returns an unmodifiable `List`, not a `Set` | Coordinator | Owner (accepted) |
+| Short Javadoc: one sentence of contract plus `@throws` per public method | Owner asked for shorter; coordinator proposed the rule | Owner |
+| README "Using a database" cut to a short section with a link to the design | Owner questioned it; coordinator proposed the cut | Owner |
+| No Spring or other framework | The design | Confirmed when the owner asked |
+| Plan executed by per-task agents with independent review | Owner | Owner |
+| Work directly on `main`, no feature branch or worktree | Owner | Owner |
 
 ## 4. Where the owner corrected or redirected the AI
 
-- **Use the agent set.** Early on the owner reminded the coordinator that
-  global agents exist for this kind of project; the work was then split
-  across them.
-- **Agent chain was incomplete.** After the coordinator described the
-  planned chain, the owner asked where `java-qa-engineer` and
-  `java-code-reviewer` were. The coordinator admitted the diagram missed
-  them and `java-build-engineer`, and added a Workflow section and a fixed
-  diagram to the plan.
-- **Source of truth.** The owner fixed the order exercise text > design >
-  plan and asked to turn the PDF into `docs/task.md` instead of keeping it
-  only outside the repository (the file was removed later, see section 7). The coordinator then checked the design and
-  the plan against it line by line.
-- **Extra operation widened.** The coordinator offered "find the live
-  match by team"; the owner asked for the whole history with statuses.
-- **Java 21 to 25.** The coordinator advised staying on 21; the owner
-  switched to 25 and the build, design and plan were changed.
-- **`MatchId` wrapper removed.** The coordinator defended a wrapper type
-  for type safety; the owner said the id is part of `Match` and will be a
-  column of a `matches` table. The wrapper, its test and the plan entries
-  were removed and the change went into its own documentation commit.
-- **Database integration.** The owner asked how the library would be used
-  with a database and then with Spring and Hibernate. The coordinator's
-  first advice to wrap `ScoreBoard` calls in `@Transactional` was
-  corrected by the coordinator itself in the next answer (an outer
-  transaction commits after the lock is released). The owner chose "A":
-  documentation only, no database code.
-- **Database sketch trimmed twice.** The owner asked why an `EntityManager`
-  was needed (it was not; a native `@Query` does the same), then said the
-  code sketch had little to do with the library, then asked whether a
-  database section was needed for this assignment at all. The README went
-  from a 285-line draft to 188 lines and the database section to one
-  paragraph.
-- **Javadoc too bulky.** The owner asked whether such large Javadoc was
-  needed and then said to shorten it; Javadoc in `ScoreBoard` was cut in
-  `Add score updates and the example scenario test`, and in `MatchRepository`
-  and `Match` in `Shorten Javadoc in Match and MatchRepository`.
-- **Questions that led to explanations but no change.** Why the Turkish
-  locale matters (`toLowerCase(Locale.ROOT)`); why `startSequence` exists
-  and where it is used (the owner noticed it was unused until Task 4); why
-  `getSummary()` returns a `List` rather than a `Set`; whether the library
-  needs a DTO layer (no); whether to use Lombok (no); whether Spring is
-  excessive (yes). Each question was answered and the design stayed as it
-  was, with a documentation line added where the owner asked.
-- **IDE hints.** The owner pasted two IDE inspections; the suggestion to
-  annotate `serialVersionUID` with `@Serial` was applied, the `@NotNull`
-  override hint on `toString()` was left alone (it would need an extra
-  annotations dependency).
-- **Bug found by testing, decided by the owner.** `java-qa-engineer`
-  reported that no-break spaces were not trimmed; the owner decided to fix
-  it rather than document it as a limit.
-- **Execution model.** The owner decided that the plan is executed by
-  separate agents, one per task, each with an independent review, and not
-  in one long session.
-- **No feature branch.** The owner chose to work directly on `main`,
-  without a feature branch or a worktree.
+Corrections not already covered by the table above:
+
+- The owner reminded the coordinator that global agents exist for this kind
+  of project; the work was then split across them.
+- The owner asked where `java-qa-engineer` and `java-code-reviewer` were in
+  the planned chain. The coordinator had left them and `java-build-engineer`
+  out, and fixed the plan.
+- The owner fixed the order exercise text > design > plan, and the
+  coordinator checked the design and the plan against it line by line.
+- The coordinator first advised wrapping `ScoreBoard` calls in
+  `@Transactional`, then corrected itself: an outer transaction commits after
+  the lock is released.
+- The owner questioned the database code sketch three times (the
+  `EntityManager`, its relevance, the whole section). The README draft went
+  from 285 to 188 lines.
+- Of two IDE inspections the owner pasted, `@Serial` on `serialVersionUID`
+  was applied and `@NotNull` on `toString()` was not, since it needs an extra
+  dependency.
 
 ## 5. How AI output was verified
 
-- **Tests first, with red evidence.** The reports for Tasks 2, 4, 5, 6 and
-  8 record the red run (compilation errors such as `cannot find symbol`, or
-  a failing test) before the green run. Exceptions are disclosed in the reports: the
-  `ExceptionsTest` class and one null-id test were written after the code
-  and passed on their first run.
-- **Mutation checks on key tests.** For the summary order the tie-break on
-  `startSequence` was removed temporarily and two tests failed; for the
-  team history the sort in `ScoreBoard` was removed temporarily and three
-  tests failed; the files were restored afterwards. The reviewer also
-  analysed score-update mutations (sum instead of replace, lost live
-  check, new start sequence on update) and confirmed the tests catch them.
-- **Independent review of every task** by `java-code-reviewer`, read-only.
-  Real findings it made: a "team already playing" message that named a
-  different team from run to run (depended on hash order) and tie-break
-  tests that passed by chance; a missing test with several live matches in
-  the repository; a README claim that a `@Version` column protects against
-  lost updates across instances (it does not, because the board reads and
-  saves in separate calls). All were fixed before the commit.
-- **Concurrency tests without sleeps.** Start races, concurrent updates,
-  readers during writes and lock release after rejected writes use latches;
-  the suite was run five times in a row, and again three times after the
-  whitespace fix.
-- **Repeated full builds.** `./mvnw verify` with `-Xlint:all -Werror` was
-  run by the implementer, by the reviewer and by the coordinator. The test
-  count grew from 27 after Task 2 to 139 at the end.
-- **Byte checks.** An implementer reported writing Unicode escapes in
-  tests, but the files contained raw no-break space characters; the
-  coordinator's check for non-ASCII bytes caught this and it was fixed. A
-  later report noted that the editing tool expands such escapes, so the
-  check was repeated.
-- **The owner read and approved each commit** (files and message) before it
-  was made, and approved each push separately.
-- **Fresh-clone build.** A clone of the repository in an empty folder, at
-  the last code commit (`Add team match history`), was built with
-  `./mvnw -B verify`: BUILD SUCCESS, 139 tests.
-- **Whole-branch review.** Before the final commits `java-code-reviewer`
-  reviewed the whole branch read-only (code, tests, `README.md`,
-  `docs/design.md` and this file) against the exercise text and re-ran
-  `./mvnw verify`: BUILD SUCCESS, 139 tests. It found no bugs in the code;
-  its findings were about wording in this file and the docs, two missing
-  `@throws` lines in Javadoc and a stale line in the design, and they were
-  applied.
-  The tracked files were also scanned for private paths, e-mail addresses,
-  secrets and build output.
+- The reports for Tasks 2, 4, 5, 6 and 8 record the failing run before the
+  passing one. The `ExceptionsTest` class and one null-id test were written
+  after the code and passed on their first run.
+- Mutation checks: removing the `startSequence` tie-break failed two tests,
+  and removing the history sort failed three. The reviewer also analysed
+  score-update mutations and confirmed the tests catch them.
+- Reviews found a "team already playing" message that depended on hash order,
+  tie-break tests that passed by chance, a missing repository test with
+  several live matches, and a README claim that a `@Version` column prevents
+  lost updates across instances. All were fixed before the commit.
+- Concurrency tests use latches, not sleeps. They were run five times in a
+  row, and three more after the whitespace fix.
+- An implementer reported writing Unicode escapes, but the files contained raw
+  no-break spaces; the byte check caught it.
+- The whole-branch review found no bugs in the code. Its findings (wording,
+  two missing `@throws` lines, a stale design line) were applied, apart from a
+  few cosmetic ones.
+- A fresh clone at `Add team match history` built with `./mvnw -B verify`:
+  139 tests passed. The tracked files were scanned for private paths, e-mail
+  addresses, secrets and build output.
 
 ## 6. Prompt history
 
 The owner's prompts, grouped by phase. Short
 confirmations ("yes, commit", "yes, push", "go ahead") are collapsed into
-one line per phase. Dates are 2026-12-08 and 2026-12-09; times are the
-capture times.
+one line per phase. Each phase heading gives its date; times are the capture
+times. Commit names in the outcomes are the original ones. The 33 commits
+were later squashed into 12, and only some names survived:
+`Set up repository hygiene`, `Add design document and implementation plan`,
+`Add finishing matches with status history`, `Add README` and
+`Add team match history`.
 
 ### Phase 1: repository setup (2026-12-08, before capture)
 
@@ -316,12 +194,12 @@ by the coordinator.
   library, it may be used, for example, in a microservice that adds a
   database and possibly a cache." (20:49) - Outcome: scope of the design.
 - "Agreed, by id is better: the order in a pair of teams can be mixed up and
-  a name can be mistyped; updating by a string is worse than by id." (20:52)
-    - Outcome: operations take the match id.
+  a name can be mistyped; updating by a string is worse than by id." (20:52) -
+  Outcome: operations take the match id.
 - "Let's take the first one. A person may not know the id, and finding a
   match by team is an obvious feature, for example for a UI. Even better:
-  a team's match history, with statuses, in progress or finished." (20:55)
-    - Outcome: the extra operation is the team match history.
+  a team's match history, with statuses, in progress or finished." (20:55) -
+  Outcome: the extra operation is the team match history.
 - "Yes, that is right. We do not need to delete matches; they need
   statuses, and match history is very important." (20:56) - Outcome:
   matches are kept with a status.
@@ -464,28 +342,40 @@ by the coordinator.
 - "Go ahead." (20:08) - Outcome: this file and the final checks. Later
   turns are not in the log used for this file.
 
+### Phase 14: documentation rewrite (2026-12-13)
+
+- "We wrote new documentation instructions and connected the humanizer skill;
+  audit all the documentation and shorten or rewrite it under the new
+  rules." - Outcome: `README.md` and this file were rewritten and checked
+  against the code.
+- "Remove the stale bits from design.md." - Outcome: three leftovers from the
+  planning stage were removed.
+
+### Phase 15: test audit (2026-12-13)
+
+- "We have new rules about tests; let's audit them, rewrite the ones that are
+  too long and delete the unnecessary ones and duplicates." - Outcome:
+  `java-qa-engineer`, now named `jvm-qa-engineer`, cut the suite from 142 to
+  46 tests and checked it with mutation runs on a copy of the project; a
+  read-only reviewer checked the diff. The files and test counts named in
+  section 5 describe the suite before this change.
+
 ## 7. Artifacts that guided the implementation
+
+The coding exercise is the highest authority. Its PDF is not part of the
+repository. A Markdown restatement, `docs/task.md`, was used during the work
+and removed before submission, also from the history, so that the repository
+does not republish the company's task text. The rewrite renamed the commit
+that introduced it and changed later commit hashes.
 
 Tracked in the repository:
 
-- The coding exercise itself - the highest authority. The original PDF is
-  not part of the repository. A Markdown restatement, `docs/task.md`, was
-  used during the work. Before submission it was removed from the
-  repository and from its history (the history was rewritten, so the
-  commit that introduced it was renamed and the later commit hashes
-  changed), so that the repository does not republish the company's task
-  text.
-- `docs/design.md` - goals and non-goals, the three approaches and the
-  reason B was chosen, the rules and corner cases, the summary ordering
-  with the example scenario, storage, concurrency and known limits.
-- `docs/plan.md` - the ten tasks with owners, the order of authority, the
-  review focus (five inputs that are easy to get wrong, each pinned by a
-  test), the workflow and its diagram.
-- `README.md` - assumptions, reasoning, trade-offs and the extra operation,
-  as the exercise requires.
+- `docs/design.md`: goals, the three approaches, rules and corner cases,
+  ordering, storage, concurrency and known limits.
+- `docs/plan.md`: ten tasks with owners, the order of authority, five
+  easy-to-get-wrong inputs each pinned by a test, and the workflow.
+- `README.md`: assumptions, reasoning, trade-offs and the extra operation.
 
-Local working files that were **not** committed:
-
-- Per-task briefs and agent reports, kept in a git-ignored working
-  folder. Each brief gave an agent its task, the authority order and the
-  rules (no commits, short Javadoc, test-first).
+Not committed: per-task briefs and agent reports in a git-ignored folder.
+Each brief gave an agent its task, the order of authority and the rules (no
+commits, short Javadoc, test-first).

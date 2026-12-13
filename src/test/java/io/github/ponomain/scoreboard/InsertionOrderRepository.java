@@ -8,9 +8,8 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Test repository whose {@code findLive()} and {@code findByTeam()} list matches oldest first, in
- * the order they were first saved, so a result that lacks the "most recently started first" order
- * fails every time, not by chance.
+ * Test repository that lists matches oldest first, in the order they were first saved, so an
+ * order that the board does not sort itself fails every time, not by chance.
  */
 final class InsertionOrderRepository implements MatchRepository {
 
@@ -39,8 +38,6 @@ final class InsertionOrderRepository implements MatchRepository {
 
     @Override
     public List<Match> findByTeam(String teamKey) {
-        return matches.values().stream()
-                .filter(match -> match.involves(teamKey))
-                .toList();
+        return matches.values().stream().filter(match -> match.involves(teamKey)).toList();
     }
 }

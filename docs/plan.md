@@ -45,25 +45,7 @@ Every task goes through the same chain:
 3. `git-repo-maintainer` proposes the commit: files, message, commands.
 4. The repository owner approves, and the commit is made.
 
-```mermaid
-flowchart TD
-  Me([Owner]) -->|requirements, decisions| C[Coordinator]
-  C --> D[docs/design.md] --> DR[Design review agent] -->|questions| C
-  C --> P[docs/plan.md]
-  P --> B[java-build-engineer: Maven build]
-  B --> CR[java-code-reviewer: task review]
-  CR -->|findings| B
-  CR --> G[git-repo-maintainer: commit proposal]
-  G --> A{Owner approval}
-  A -->|next core task| E[java-engineer: tests first, then code]
-  E --> CR
-  CR -->|findings| E
-  A -->|core done| QA[java-qa-engineer: concurrency and edge-case tests]
-  QA --> CR
-  A -->|docs| GD[git-repo-maintainer: README, AI.md]
-  GD --> CR
-  A -->|all tasks done| F[java-code-reviewer: whole-branch review<br/>git-repo-maintainer: fresh-clone build]
-```
+The chain as it actually ran is drawn in [AI.md](../AI.md#chain-from-requirements-to-commit).
 
 ---
 

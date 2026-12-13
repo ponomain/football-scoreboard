@@ -149,7 +149,7 @@ public interface MatchRepository {
     void save(Match match);              // insert or replace by id
     Optional<Match> findById(UUID id);
     List<Match> findLive();
-    List<Match> findByTeam(String teamKey); // added with the extra operation
+    List<Match> findByTeam(String teamKey);
 }
 ```
 
@@ -257,7 +257,7 @@ instances the database itself must enforce the rule (section 7).
 - `InMemoryMatchRepository` tested on its own for the repository
   contract.
 
-## 7. Known limits (for the README trade-offs)
+## 7. Known limits
 
 - The lock protects one `ScoreBoard` in one process. With a shared
   database and several service instances, the "team already playing"
@@ -278,12 +278,3 @@ instances the database itself must enforce the rule (section 7).
   Spring Boot starter are possible next steps, outside this library.
 - The in-memory repository grows with history, by design.
 - No timestamps: the order of start is known, the time is not.
-
-## 8. Left to the builder
-
-- Package and Maven coordinates (decided: groupId `io.github.ponomain`,
-  artifactId `football-scoreboard`, package `io.github.ponomain.scoreboard`).
-- Exact exception messages, which should name the offending match or team.
-- `toString()` format of `Match` (for example `Mexico 0 - Canada 5`).
-- Commit granularity of the core work, as long as each commit builds and
-  passes its tests, and the extra operation is its own commit.

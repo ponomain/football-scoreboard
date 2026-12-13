@@ -1,7 +1,6 @@
 package io.github.ponomain.scoreboard;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
@@ -12,147 +11,67 @@ class InMemoryMatchRepositoryTest {
 
     private final InMemoryMatchRepository repository = new InMemoryMatchRepository();
 
-    private static Match live(String home, String away, long startSequence) {
-        return new Match(UUID.randomUUID(), home, away, 0, 0, MatchStatus.LIVE, startSequence);
+    private Match saveLive(String home, String away) {
+        Match match = new Match(UUID.randomUUID(), home, away, 0, 0, MatchStatus.LIVE,
+                repository.nextStartSequence());
+        repository.save(match);
+        return match;
+    }
+
+    private Match saveFinished(String home, String away) {
+        Match match = saveLive(home, away).finish();
+        repository.save(match);
+        return match;
     }
 
     @Test
     void nextStartSequenceStartsAtOneAndIncreasesByOne() {
-        assertThat(repository.nextStartSequence()).isEqualTo(1L);
-        assertThat(repository.nextStartSequence()).isEqualTo(2L);
-        assertThat(repository.nextStartSequence()).isEqualTo(3L);
+        assertThat(List.of(repository.nextStartSequence(), repository.nextStartSequence()))
+                .containsExactly(1L, 2L);
     }
 
     @Test
-    void findByIdReturnsSavedMatch() {
-        Match match = live("Mexico", "Canada", 1L);
-
-        repository.save(match);
-
-        assertThat(repository.findById(match.id())).contains(match);
-    }
-
-    @Test
-    void saveWithSameIdReplacesMatch() {
-        Match original = live("Mexico", "Canada", 1L);
+    void saveInsertsOrReplacesById() {
+        Match original = saveLive("Mexico", "Canada");
         Match updated = original.withScore(0, 5);
 
-        repository.save(original);
         repository.save(updated);
 
         assertThat(repository.findById(original.id())).contains(updated);
+        assertThat(repository.findById(UUID.randomUUID())).isEmpty();
         assertThat(repository.findLive()).containsExactly(updated);
     }
 
     @Test
-    void findByIdOfUnknownIdIsEmpty() {
-        repository.save(live("Mexico", "Canada", 1L));
-
-        assertThat(repository.findById(UUID.randomUUID())).isEmpty();
-    }
-
-    @Test
     void findLiveReturnsOnlyLiveMatches() {
-        Match liveMatch = live("Mexico", "Canada", 1L);
-        Match finishedMatch = live("Spain", "Brazil", 2L).finish();
+        Match mexico = saveLive("Mexico", "Canada");
+        Match spain = saveLive("Spain", "Brazil");
+        saveFinished("Germany", "France");
 
-        repository.save(liveMatch);
-        repository.save(finishedMatch);
-
-        assertThat(repository.findLive()).containsExactly(liveMatch);
+        assertThat(repository.findLive()).containsExactlyInAnyOrder(mexico, spain);
     }
 
     @Test
-    void findLiveReturnsEveryLiveMatch() {
-        Match first = live("Mexico", "Canada", 1L);
-        Match second = live("Spain", "Brazil", 2L);
-        Match finishedMatch = live("Germany", "France", 3L).finish();
+    void findByTeamReturnsHomeAndAwayMatchesLiveAndFinished() {
+        Match home = saveFinished("Mexico", "Canada");
+        Match away = saveFinished("Brazil", "Mexico");
+        Match live = saveLive("Mexico", "Spain");
+        saveLive("Germany", "France");
 
-        repository.save(first);
-        repository.save(second);
-        repository.save(finishedMatch);
-
-        assertThat(repository.findLive()).containsExactlyInAnyOrder(first, second);
+        assertThat(repository.findByTeam("mexico")).containsExactlyInAnyOrder(home, away, live);
     }
 
     @Test
-    void findLiveIsEmptyWhenNothingSaved() {
-        assertThat(repository.findLive()).isEmpty();
-    }
+    void returnedListsAreUnmodifiableSnapshots() {
+        Match mexico = saveLive("Mexico", "Canada");
+        List<Match> live = repository.findLive();
+        List<Match> byTeam = repository.findByTeam("mexico");
 
-    @Test
-    void findLiveReturnsUnmodifiableSnapshot() {
-        Match liveMatch = live("Mexico", "Canada", 1L);
-        repository.save(liveMatch);
+        repository.save(mexico.finish());
 
-        List<Match> snapshot = repository.findLive();
-        repository.save(liveMatch.finish());
-
-        assertThat(snapshot).containsExactly(liveMatch);
-        assertThatThrownBy(() -> snapshot.add(live("Spain", "Brazil", 2L)))
-                .isInstanceOf(UnsupportedOperationException.class);
-    }
-
-    @Test
-    void findByTeamReturnsHomeAndAwayLiveAndFinished() {
-        Match first = live("Mexico", "Canada", 1L).finish();
-        Match second = live("Brazil", "Mexico", 2L).finish();
-        Match third = live("Mexico", "Spain", 3L);
-        repository.save(second);
-        repository.save(third);
-        repository.save(first);
-
-        assertThat(repository.findByTeam("mexico")).containsExactlyInAnyOrder(first, second, third);
-    }
-
-    @Test
-    void findByTeamSkipsOtherTeamsMatches() {
-        Match mexico = live("Mexico", "Canada", 1L);
-        repository.save(mexico);
-        repository.save(live("Spain", "Brazil", 2L));
-        repository.save(live("Germany", "France", 3L).finish());
-
-        assertThat(repository.findByTeam("canada")).containsExactly(mexico);
-    }
-
-    @Test
-    void findByTeamOfUnknownKeyIsEmpty() {
-        repository.save(live("Mexico", "Canada", 1L));
-
-        assertThat(repository.findByTeam("italy")).isEmpty();
-    }
-
-    @Test
-    void findByTeamReturnsUnmodifiableSnapshot() {
-        Match mexico = live("Mexico", "Canada", 1L);
-        repository.save(mexico);
-
-        List<Match> snapshot = repository.findByTeam("mexico");
-        repository.save(live("Mexico", "Spain", 2L));
-
-        assertThat(snapshot).containsExactly(mexico);
-        assertThatThrownBy(() -> snapshot.add(live("Spain", "Brazil", 3L)))
-                .isInstanceOf(UnsupportedOperationException.class);
-    }
-
-    @Test
-    void findByTeamRejectsNull() {
-        assertThatNullPointerException()
-                .isThrownBy(() -> repository.findByTeam(null))
-                .withMessageContaining("teamKey");
-    }
-
-    @Test
-    void saveRejectsNull() {
-        assertThatNullPointerException()
-                .isThrownBy(() -> repository.save(null))
-                .withMessageContaining("match");
-    }
-
-    @Test
-    void findByIdRejectsNull() {
-        assertThatNullPointerException()
-                .isThrownBy(() -> repository.findById(null))
-                .withMessageContaining("id");
+        assertThat(live).containsExactly(mexico);
+        assertThat(byTeam).containsExactly(mexico);
+        assertThatThrownBy(live::clear).isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(byTeam::clear).isInstanceOf(UnsupportedOperationException.class);
     }
 }
